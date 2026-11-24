@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\Nexisp\NexbookCsvExportService;
+use App\Services\Nexisp\NexbookXlsxExportService;
 use App\Services\Nexisp\NexbookCustomerStatementService;
 use App\Services\Nexisp\NexbookReceivablesAgingService;
 use Illuminate\Http\Request;
@@ -228,6 +229,105 @@ class NexbookExportController extends Controller
         ], $rows);
     }
 
+
+    public function invoicesXlsx(Request $request, NexbookXlsxExportService $xlsx)
+    {
+        $organization = $request->attributes->get('activeOrganization');
+        Gate::forUser($request->user())->authorize('view', $organization);
+        $validated = $request->validate([
+            'from' => ['nullable', 'date_format:Y-m-d'],
+            'to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:from'],
+            'status' => ['nullable', 'in:draft,issued,partially_paid,paid'],
+        ]);
+        $credited = DB::table('nexbook_credit_notes')
+            ->where('organization_id', (int) $organization->id)
+            ->where('status', 'issued')
+            ->select('invoice_id', DB::raw('SUM(total) as credited_total'))
+            ->groupBy('invoice_id');
+        $query = DB::table('nexbook_invoices as invoices')
+            ->leftJoinSub($credited, 'credits', fn ($join) => $join->on('credits.invoice_id', '=', 'invoices.id'))
+            ->where('invoices.organization_id', (int) $organization->id)
+            ->orderBy('invoices.issue_date')
+            ->orderBy('invoices.invoice_number');
+        if (!empty($validated['from'])) $query->whereDate('invoices.issue_date', '>=', $validated['from']);
+        if (!empty($validated['to'])) $query->whereDate('invoices.issue_date', '<=', $validated['to']);
+        if (!empty($validated['status'])) $query->where('invoices.status', $validated['status']);
+
+        $rows = [];
+        foreach ($query->get([
+            'invoices.invoice_number', 'invoices.status', 'invoices.customer_name', 'invoices.customer_email',
+            'invoices.customer_phone', 'invoices.issue_date', 'invoices.due_date', 'invoices.currency',
+            'invoices.subtotal', 'invoices.tax_total', 'invoices.total', 'invoices.amount_paid',
+            DB::raw('COALESCE(credits.credited_total, 0) as credited_total'),
+        ]) as $invoice) {
+            $outstanding = $this->minor($invoice->total) - $this->minor($invoice->amount_paid) - $this->minor($invoice->credited_total);
+            $rows[] = [
+                $invoice->invoice_number, $invoice->status, $invoice->customer_name, $invoice->customer_email,
+                $invoice->customer_phone, (string) $invoice->issue_date, (string) $invoice->due_date, $invoice->currency,
+                ['value' => (string) $invoice->subtotal, 'type' => 'number'],
+                ['value' => (string) $invoice->tax_total, 'type' => 'number'],
+                ['value' => (string) $invoice->total, 'type' => 'number'],
+                ['value' => (string) $invoice->amount_paid, 'type' => 'number'],
+                ['value' => (string) $invoice->credited_total, 'type' => 'number'],
+                ['value' => $this->decimalMinor($outstanding), 'type' => 'number'],
+            ];
+        }
+        return $xlsx->download('nexbook-invoices-' . now()->format('Ymd-His') . '.xlsx', 'Invoices', [
+            'Invoice number', 'Status', 'Customer', 'Email', 'Phone', 'Issue date', 'Due date',
+            'Currency', 'Subtotal', 'Tax', 'Total', 'Amount paid', 'Credited', 'Outstanding',
+        ], $rows);
+    }
+
+    public function receiptsXlsx(Request $request, NexbookXlsxExportService $xlsx)
+    {
+        $organization = $request->attributes->get('activeOrganization');
+        Gate::forUser($request->user())->authorize('view', $organization);
+        $validated = $request->validate([
+            'from' => ['nullable', 'date_format:Y-m-d'],
+            'to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:from'],
+            'method' => ['nullable', 'in:cash,bank_transfer,mobile_money,card,cheque,other'],
+        ]);
+        $query = DB::table('nexbook_payments as payments')
+            ->leftJoin('nexbook_payment_allocations as allocations', 'allocations.payment_id', '=', 'payments.id')
+            ->leftJoin('nexbook_invoices as invoices', function ($join) use ($organization) {
+                $join->on('invoices.id', '=', 'allocations.invoice_id')
+                    ->where('invoices.organization_id', '=', (int) $organization->id);
+            })
+            ->where('payments.organization_id', (int) $organization->id)
+            ->where('payments.status', 'posted')
+            ->orderBy('payments.payment_date')
+            ->orderBy('payments.receipt_number');
+        if (!empty($validated['from'])) $query->whereDate('payments.payment_date', '>=', $validated['from']);
+        if (!empty($validated['to'])) $query->whereDate('payments.payment_date', '<=', $validated['to']);
+        if (!empty($validated['method'])) $query->where('payments.method', $validated['method']);
+
+        $receipts = [];
+        foreach ($query->get([
+            'payments.id', 'payments.receipt_number', 'payments.payment_date',
+            'payments.currency', 'payments.method', 'payments.reference',
+            'payments.amount', 'payments.allocated_amount', 'invoices.invoice_number',
+        ]) as $item) {
+            $id = (int) $item->id;
+            $receipts[$id] ??= [
+                $item->receipt_number, (string) $item->payment_date, $item->currency,
+                $item->method, $item->reference, [],
+                ['value' => (string) $item->amount, 'type' => 'number'],
+                ['value' => (string) $item->allocated_amount, 'type' => 'number'],
+            ];
+            if ($item->invoice_number !== null) {
+                $receipts[$id][5][$item->invoice_number] = $item->invoice_number;
+            }
+        }
+        $rows = [];
+        foreach ($receipts as $receipt) {
+            $receipt[5] = implode('; ', array_values($receipt[5]));
+            $rows[] = $receipt;
+        }
+        return $xlsx->download('nexbook-receipts-' . now()->format('Ymd-His') . '.xlsx', 'Receipts', [
+            'Receipt number', 'Payment date', 'Currency', 'Method', 'Reference',
+            'Allocated invoices', 'Amount received', 'Amount allocated',
+        ], $rows);
+    }
 
     private function minor(mixed $amount): int
     {
