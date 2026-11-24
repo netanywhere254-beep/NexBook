@@ -72,3 +72,17 @@ No tax rate or filing rule is assumed from a user's IP address. A jurisdiction a
 ### Important current limitation
 
 This foundation currently calculates simple single-rule percentage taxes only. It does not yet handle compound taxes, tiered/progressive income tax, thresholds, exemptions, withholding, payroll, filing returns or tax-authority submission. These require jurisdiction-specific rule packs and dedicated tested engines before being enabled.
+
+## Implementation status — 24 November 2026
+
+### Available in the application
+- Writer: `/nexbook/writer` with autosave, Markdown/plain text, revisions and TXT/MD/RTF exports. RTF is Word-compatible; native DOCX editing/export is not yet available.
+- Resume Studio: `/nexbook/resume-studio` with organisation-scoped CV records, five template styles, live preview, save/load/delete and browser print-to-PDF.
+- File Studio: `/nexbook/file-studio` with private upload, list, download and delete. Uploads are limited to 25 MB and an allowlist of common document, spreadsheet, presentation, text and image formats. Files remain in private local storage; conversion and preview workers are not active.
+- Tax API: `/nexbook/tax/profile`, `/nexbook/tax/calculate`. Calculations use only published, effective-dated rules in the organisation's configured jurisdiction. Compound rules and rates outside the current safe range are rejected rather than approximated.
+
+### Important production gates
+- Configure malware scanning and isolated conversion workers before enabling previews, OCR, document conversion, PDF editing or archive extraction.
+- Keep uploads private, enforce tenant ownership on every action, and do not execute embedded macros, scripts or active content.
+- Add native DOCX/PDF generation and guided resume import only after library selection and regression testing.
+- Tax rule publishing must use a maker-checker approval flow, official source evidence, effective-date validation, version history and a jurisdiction-specific test suite. No jurisdiction tax pack is represented as legally complete by this initial engine.
