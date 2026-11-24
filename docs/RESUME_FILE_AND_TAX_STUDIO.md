@@ -86,6 +86,8 @@ This foundation currently calculates simple single-rule percentage taxes only. I
 
 - Invoice Studio: `/nexbook/invoice-studio` supports invoice draft creation, search/filter, detail review and issue actions that post to the accounting journal. Revenue and receivable/tax-payable account choices are restricted to active accounts belonging to the current organisation. Invoice tax is currently a simple configured percentage; it is not yet automatically driven by Tax Studio rule selection.
 
+- Chart of Accounts: the ISP-oriented default chart can be installed idempotently by an organisation owner or administrator from Invoice Studio. The chart includes cash/mobile money, bank, receivables, equipment, tax payable, equity, subscription/installation revenue and operating expense accounts. Custom existing accounts are not overwritten.
+
 ### Important production gates
 - Configure malware scanning and isolated conversion workers before enabling previews, OCR, document conversion, PDF editing or archive extraction.
 - Keep uploads private, enforce tenant ownership on every action, and do not execute embedded macros, scripts or active content.
