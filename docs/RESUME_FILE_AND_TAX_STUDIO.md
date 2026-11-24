@@ -81,6 +81,9 @@ This foundation currently calculates simple single-rule percentage taxes only. I
 - File Studio: `/nexbook/file-studio` with private upload, list, download and delete. Uploads are limited to 25 MB and an allowlist of common document, spreadsheet, presentation, text and image formats. Files remain in private local storage; conversion and preview workers are not active.
 - Tax API: `/nexbook/tax/profile`, `/nexbook/tax/calculate`. Calculations use only published, effective-dated rules in the organisation's configured jurisdiction. Compound rules and rates outside the current safe range are rejected rather than approximated.
 
+- Central Workspace: `/nexbook` is the authenticated, organisation-scoped entry point linking the available productivity and finance modules.
+- Tax Studio: `/nexbook/tax-studio` provides jurisdiction profile setup, date-aware published tax-code lookup and a line-item calculator. Supporting endpoints are `/nexbook/tax/jurisdictions` and `/nexbook/tax/rules`. The jurisdiction catalogue and tax rules must be provisioned and approved before calculations can run.
+
 ### Important production gates
 - Configure malware scanning and isolated conversion workers before enabling previews, OCR, document conversion, PDF editing or archive extraction.
 - Keep uploads private, enforce tenant ownership on every action, and do not execute embedded macros, scripts or active content.
