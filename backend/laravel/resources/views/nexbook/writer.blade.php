@@ -41,7 +41,7 @@
             <button id="favorite" type="button">☆ Favourite</button>
             <button id="history" type="button">History</button>
             <button id="print" type="button">Print</button>
-            <select id="export" aria-label="Export format"><option value="">Export…</option><option value="rtf">Word document (.rtf)</option><option value="txt">Text (.txt)</option><option value="md">Markdown (.md)</option></select>
+            <select id="export" aria-label="Export format"><option value="">Export…</option><option value="docx">Word document (.docx)</option><option value="rtf">Word-compatible RTF (.rtf)</option><option value="txt">Text (.txt)</option><option value="md">Markdown (.md)</option></select>
             <span class="state" id="saveState">Ready</span>
         </div>
         <div class="paper">
