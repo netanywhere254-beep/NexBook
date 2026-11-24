@@ -133,7 +133,7 @@ class NexbookTaxTest extends TestCase
         $this->actingAs($user)->withSession(['active_organization_id' => $organization->id])
             ->get('/nexbook/tax-studio')
             ->assertOk()
-            ->assertSee('Tax settings &amp; calculator', false);
+            ->assertSee('Tax settings & calculator', false);
 
         $this->getJson('/nexbook/tax/jurisdictions')
             ->assertOk()
