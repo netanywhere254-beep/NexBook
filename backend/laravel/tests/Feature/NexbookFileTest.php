@@ -25,6 +25,26 @@ class NexbookFileTest extends TestCase
 
         $id = $created->json('data.id');
         $this->get("/nexbook/files/{$id}/download")->assertOk()->assertHeader('x-content-type-options', 'nosniff');
+
+        $opened = $this->getJson("/nexbook/files/{$id}/text")
+            ->assertOk()
+            ->assertJsonPath('data.content', 'Private meeting notes');
+        $hash = $opened->json('data.sha256');
+
+        $this->patchJson("/nexbook/files/{$id}/text", [
+            'content' => 'Updated meeting notes',
+            'expected_sha256' => $hash,
+        ])->assertOk()
+            ->assertJsonPath('data.size_bytes', strlen('Updated meeting notes'));
+
+        $this->patchJson("/nexbook/files/{$id}/text", [
+            'content' => 'Stale overwrite',
+            'expected_sha256' => $hash,
+        ])->assertStatus(409);
+
+        $this->getJson("/nexbook/files/{$id}/text")
+            ->assertOk()
+            ->assertJsonPath('data.content', 'Updated meeting notes');
         $this->deleteJson("/nexbook/files/{$id}")->assertNoContent();
         $this->getJson('/nexbook/files')->assertOk()->assertJsonCount(0, 'data');
     }
