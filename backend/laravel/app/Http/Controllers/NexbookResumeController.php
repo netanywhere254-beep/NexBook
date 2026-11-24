@@ -31,7 +31,7 @@ class NexbookResumeController extends Controller
             'organization_id' => $organization->id,
             'created_by' => $request->user()->id,
         ]);
-        return response()->json(['data' => $resume], 201);
+        return response()->json(['data' => $resume->refresh()], 201);
     }
 
     public function show(Request $request, int $resume): JsonResponse
