@@ -50,6 +50,11 @@ class NexbookFinancialReportTest extends TestCase
             ->assertOk()
             ->assertHeader('content-type', 'text/csv; charset=UTF-8');
 
+        $this->get('/nexbook/reports/trial-balance.xlsx?from=2026-01-01&to=2026-12-31')
+            ->assertOk()
+            ->assertHeader('content-type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+            ->assertDownload('nexbook-trial-balance-2026-01-01-to-2026-12-31.xlsx');
+
         $this->getJson('/nexbook/reports/balance-sheet?as_at=2026-12-31')
             ->assertOk()
             ->assertJsonPath('data.assets', '0.00');
