@@ -63,3 +63,6 @@ This first extraction preserves the proven NexBook service logic and its current
 Initial extraction source: `netanywhere254-beep/Nexcorp`, branch `feature/nexbook-credit-refund-exports`, commit `4a500cd06f9f2d4a07487d14aa19a869295469bd`.
 
 The Nexcorp repository remains unchanged by this extraction.
+## Tax Studio governance
+
+See [Tax Studio governance and invoice integration](docs/TAX_STUDIO_GOVERNANCE.md) for jurisdiction setup, effective-dated rule versioning, immutable invoice tax snapshots, calculation limits, and multi-country rollout safeguards.
