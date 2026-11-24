@@ -18,7 +18,7 @@ class NexbookOrganizationTaxProfile extends Model
 
     protected function casts(): array
     {
-        return ['registration_effective_from' => 'date', 'settings' => 'array'];
+        return ['registration_effective_from' => 'date', 'settings' => 'array', 'taxpayer_identifier' => 'encrypted'];
     }
 
     public function jurisdiction(): BelongsTo
