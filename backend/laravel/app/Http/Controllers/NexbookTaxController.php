@@ -10,6 +10,42 @@ use Illuminate\Http\Request;
 
 class NexbookTaxController extends Controller
 {
+    public function jurisdictions(): JsonResponse
+    {
+        return response()->json(['data' => NexbookTaxJurisdiction::query()
+            ->where('is_active', true)
+            ->orderBy('name')
+            ->get(['id', 'country_code', 'subdivision_code', 'name', 'currency'])]);
+    }
+
+    public function rules(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'calculation_date' => ['sometimes', 'date_format:Y-m-d'],
+        ]);
+        $organization = $request->attributes->get('activeOrganization');
+        $profile = NexbookOrganizationTaxProfile::query()
+            ->where('organization_id', $organization->id)
+            ->first();
+
+        if (!$profile) {
+            return response()->json(['data' => []]);
+        }
+
+        $date = $data['calculation_date'] ?? now()->toDateString();
+        $rules = \App\Models\NexbookTaxRule::query()
+            ->where('jurisdiction_id', $profile->jurisdiction_id)
+            ->where('status', 'published')
+            ->whereDate('effective_from', '<=', $date)
+            ->where(function ($query) use ($date): void {
+                $query->whereNull('effective_to')->orWhereDate('effective_to', '>=', $date);
+            })
+            ->orderBy('tax_code')
+            ->get(['id', 'tax_code', 'name', 'rate_basis_points', 'is_inclusive', 'effective_from', 'effective_to', 'rule_version']);
+
+        return response()->json(['data' => $rules, 'calculation_date' => $date]);
+    }
+
     public function profile(Request $request): JsonResponse
     {
         $organization = $request->attributes->get('activeOrganization');
