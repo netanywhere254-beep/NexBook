@@ -17,9 +17,9 @@
 <a class="card" href="/nexbook/file-studio"><div class="icon">▣</div><h3>File Studio</h3><p>Keep organisation files in private storage. Upload, download and manage documents.</p><div class="arrow">Open File Studio →</div></a>
 </div></section>
 <section class="section"><div class="section-head"><h2>Finance & administration</h2><span class="muted">Business operations</span></div><div class="grid">
-<a class="card" href="/nexbook/invoices"><div class="icon">▧</div><h3>Invoices</h3><p>Access invoice records and the billing workflow through the NexBook business API.</p><div class="arrow">Open invoices →</div></a>
+<a class="card" href="/nexbook/invoices"><div class="icon">▧</div><h3>Invoice service</h3><p>Invoice records and billing operations are available through secure organisation-scoped endpoints. Interactive invoice screens are next.</p><div class="arrow">View invoice API →</div></a>
 <a class="card" href="/nexbook/tax-studio"><div class="icon">％</div><h3>Tax Intelligence</h3><p>Configure your tax jurisdiction and calculate using published, effective-dated rules.</p><div class="arrow">Open Tax Studio →</div></a>
-<a class="card" href="/nexbook/customer-statement"><div class="icon">≡</div><h3>Customer statements</h3><p>Retrieve customer statement data for reconciliation and account follow-up.</p><div class="arrow">Open statements →</div></a>
+<a class="card" href="/nexbook/customer-statement"><div class="icon">≡</div><h3>Customer statements API</h3><p>Retrieve organisation-scoped statement data for reconciliation. A dedicated statement screen is planned.</p><div class="arrow">View statement API →</div></a>
 </div></section>
 <section class="section accounting"><div><h2>Your records stay connected.</h2><p>NexBook is being developed as a modular business platform. Accounting, reporting, integrations and file tools will share a consistent organisation workspace.</p></div><span class="pill">NexBook · Standalone</span></section>
 <footer class="footer">NexBook Workspace · Access is limited to your verified account and active organisation.</footer>
