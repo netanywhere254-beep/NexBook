@@ -1,0 +1,74 @@
+# NexBook Resume, File and Tax Studio
+
+## Resume Studio
+
+The first backend foundation stores structured, versioned resumes per organisation. Resume content is structured JSON rather than a single uneditable text blob, so templates can be changed without losing a user's information.
+
+Planned editor sections:
+- Contact details and optional profile photo.
+- Professional summary, work history, education, skills, certifications, languages and references.
+- Five initial template families: professional, modern, classic, creative and compact.
+- Multiple CV versions, duplicate-to-tailor, cover letters and optional AI wording assistance.
+- Accessible print layout and PDF/DOCX exports.
+
+The initial API supports organisation-scoped create, list, read, update and archive/delete. DOCX/PDF generation and import are separate milestones; do not advertise them as implemented until conversion tests pass.
+
+## File Studio
+
+Planned capabilities:
+- Upload, preview, rename, organise, download and delete user files.
+- Convert DOCX/ODT/RTF/TXT/Markdown to PDF or text where fidelity is supported.
+- Export documents to DOCX, RTF, TXT and Markdown.
+- Spreadsheet conversions between XLSX and CSV; presentation export/import as a later phase.
+- PDF merge/split, page rotation, compression, annotations and OCR.
+
+Security requirements:
+- Validate extension, MIME type and file signature together.
+- Enforce file-size, page-count, decompression and processing-time limits.
+- Store uploads outside the public web root with random object keys.
+- Malware scan files; quarantine suspicious uploads.
+- Process office/PDF files in isolated workers with no shell interpolation and no outbound network.
+- Do not execute macros or embedded scripts.
+- Strip active content from generated previews; escape untrusted HTML.
+- Keep per-organisation ownership checks on every operation and use short-lived authorised download URLs.
+- Preserve originals; provide a conversion warning when layout or formulas may change.
+
+## Regional Tax Intelligence
+
+### Data model and initial API foundation
+
+Tax jurisdictions are explicit records (ISO country plus optional subdivision), not guessed from IP or device location. Each organisation has one configurable tax profile. Tax rules have tax code, rate in basis points, inclusive/exclusive treatment, effective dates, version, legal reference, source URL and publication status.
+
+The initial calculator API uses only published rules matching the organisation's configured jurisdiction and calculation date. It uses integer minor-unit arithmetic and returns a line-by-line calculation with the exact rule ID and version used.
+
+Endpoints (authenticated, verified user, active organisation):
+- GET /nexbook/tax/profile
+- PUT /nexbook/tax/profile
+- POST /nexbook/tax/calculate
+
+Example calculation payload:
+```json
+{
+  "calculation_date": "2026-11-24",
+  "lines": [
+    {"description": "Consulting service", "amount": "1000.00", "tax_code": "STANDARD"}
+  ]
+}
+```
+
+### Required tax-engine roadmap
+
+- VAT/GST/sales tax, withholding tax, income tax, payroll/PAYE, social contributions, excise and local levies where applicable.
+- Registration thresholds, taxpayer categories, exemptions, zero-rated and exempt supplies, reverse charge, place-of-supply and tax-inclusive pricing.
+- Filing calendars, return preparation, reconciliation to ledger, tax liability accounts, payment tracking and export-ready schedules.
+- Country and subdivision packs with official authority references, effective dates, tests and release notes.
+- Human-reviewed rule publishing with maker/checker approval, immutable versions, change logs and rollback.
+- Store the rule version and calculation snapshot on every posted invoice/return so later rate changes never rewrite history.
+
+### Governance and safety
+
+No tax rate or filing rule is assumed from a user's IP address. A jurisdiction and taxpayer profile must be explicitly configured. Draft rules cannot be used in calculations. Every published rule must have an official legal source, effective dates, jurisdiction, review owner and test cases. Do not generate a filing submission or claim a return is compliant until that jurisdiction's full rules, validations and official integration have been reviewed and certified. Always surface uncertainty and direct users to their tax authority or qualified tax adviser for edge cases.
+
+### Important current limitation
+
+This foundation currently calculates simple single-rule percentage taxes only. It does not yet handle compound taxes, tiered/progressive income tax, thresholds, exemptions, withholding, payroll, filing returns or tax-authority submission. These require jurisdiction-specific rule packs and dedicated tested engines before being enabled.
