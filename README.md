@@ -24,6 +24,7 @@ NexBook is being separated from the Nexcorp monorepo so it can be developed, dep
 - Spreadsheet formula-injection protection in text export fields.
 - NexBook Writer for autosaved, versioned notes with TXT, Markdown, RTF and native Word `.docx` export.
 - Resume Studio with reusable CV templates, live preview, browser print-to-PDF and tenant-scoped Word `.docx` downloads.
+- File Studio with private uploads and downloads plus tenant-scoped TXT/Markdown editing with optimistic concurrency; risky Office/PDF conversions remain gated behind isolated processing and malware scanning.
 - Feature-level tests carried forward from the source project.
 
 ## Local setup
