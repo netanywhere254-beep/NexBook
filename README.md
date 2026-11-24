@@ -1,3 +1,60 @@
 # NexBook
 
-Standalone accounting platform.
+**Standalone, multi-tenant accounting platform** from the Nexora product family.
+
+NexBook is being separated from the Nexcorp monorepo so it can be developed, deployed, licensed and operated independently. NexISP Books will later connect to NexBook through a documented integration/API; ISP-specific workflows must not be a hard dependency of the core accounting product.
+
+## Repository layout
+
+- `backend/laravel` — Laravel 13 / PHP 8.3 application.
+- `web` — NexBook browser interface prototype.
+- `docs` — architecture, extraction notes and product decisions.
+- `integrations` — connector contracts and provider adapters (being built).
+- `.github/workflows` — CI checks.
+
+## Current extracted capabilities
+
+- Organization-scoped accounts and membership context.
+- Double-entry journal posting with balanced debit/credit validation.
+- Invoice drafts and issuance, payment allocation, credit notes and refunds.
+- Customer statements and receivables ageing.
+- CSV exports for invoices, receipts, credit notes, refunds and reports.
+- Spreadsheet formula-injection protection in text export fields.
+- Feature-level tests carried forward from the source project.
+
+## Local setup
+
+Requirements: PHP 8.3+, Composer, and MySQL 8+ (SQLite can be used for local tests if configured).
+
+```bash
+cd backend/laravel
+cp .env.example .env
+composer install
+php artisan key:generate
+php artisan migrate
+php artisan test
+php artisan serve
+```
+
+Set the database credentials in `.env` before running migrations. Never commit a real `.env`, API key, database password, or production credential.
+
+The browser prototype can be previewed by opening `web/index.html`. It is a front-end prototype and is not yet wired to every backend workflow.
+
+## Separation and compatibility note
+
+This first extraction preserves the proven NexBook service logic and its current database identifiers. Some legacy PHP namespaces and ledger table names still contain `Nexisp`; they are internal compatibility names inherited from the source implementation, not a requirement for NexBook tenants. They will be migrated to NexBook-owned names in a dedicated, tested refactor. No NexISP router, subscriber-management, bandwidth, billing or network-control runtime is included as a dependency.
+
+## Security principles
+
+- Resolve the active organization from the authenticated server-side session and verify active membership on every tenant route.
+- Never trust a client-supplied organization ID as authorization.
+- Keep every accounting query and mutation tenant-scoped.
+- Posted journals and issued financial documents are immutable; corrections use reversal/credit/refund workflows.
+- Use audit records for sensitive financial changes.
+- Run the test suite before merging or deploying.
+
+## Source provenance
+
+Initial extraction source: `netanywhere254-beep/Nexcorp`, branch `feature/nexbook-credit-refund-exports`, commit `4a500cd06f9f2d4a07487d14aa19a869295469bd`.
+
+The Nexcorp repository remains unchanged by this extraction.

@@ -1,0 +1,11 @@
+.env
+.env.*
+!.env.example
+/vendor/
+/node_modules/
+/.DS_Store
+*.log
+.phpunit.cache/
+.phpunit.result.cache
+coverage/
+storage/*.key

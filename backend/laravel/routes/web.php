@@ -1,0 +1,61 @@
+<?php
+
+use App\Http\Controllers\EmailVerificationController;
+use App\Http\Controllers\NexbookCreditNoteController;
+use App\Http\Controllers\NexbookCreditRefundExportController;
+use App\Http\Controllers\NexbookCustomerStatementController;
+use App\Http\Controllers\NexbookExportController;
+use App\Http\Controllers\NexbookPaymentRefundController;
+use App\Http\Controllers\NexbookReceivablesAgingController;
+use App\Http\Controllers\OrganizationContextController;
+use App\Http\Controllers\PasswordRecoveryController;
+use App\Http\Controllers\SessionController;
+use Illuminate\Support\Facades\Route;
+
+Route::get('/', fn () => response()->json([
+    'application' => 'NexBook',
+    'status' => 'ok',
+    'product' => 'standalone-accounting',
+]));
+
+Route::get('/health', fn () => response()->json([
+    'status' => 'ok',
+    'application' => 'NexBook',
+]));
+
+Route::prefix('auth')->group(function (): void {
+    Route::post('/register', [SessionController::class, 'register'])->middleware('throttle:5,1');
+    Route::post('/login', [SessionController::class, 'login'])->middleware('throttle:5,1');
+    Route::post('/forgot-password', [PasswordRecoveryController::class, 'sendLink'])->middleware('throttle:3,1');
+    Route::get('/reset-password/{token}', [PasswordRecoveryController::class, 'showResetForm'])->name('password.reset');
+
+    Route::middleware('auth')->group(function (): void {
+        Route::get('/me', [SessionController::class, 'me']);
+        Route::get('/email/verification-required', fn () => response()->json([
+            'message' => 'Verify your email address to access your workspace.',
+        ]))->name('verification.notice');
+        Route::get('/email/verify/{id}/{hash}', [EmailVerificationController::class, 'verify'])
+            ->middleware(['signed', 'throttle:6,1'])->name('verification.verify');
+        Route::post('/email/verification-notification', [EmailVerificationController::class, 'resend'])
+            ->middleware('throttle:6,1')->name('verification.send');
+        Route::post('/organization', [SessionController::class, 'selectOrganization']);
+        Route::get('/organization/context', [OrganizationContextController::class, 'show'])
+            ->middleware(['verified', 'organization.active']);
+        Route::post('/logout', [SessionController::class, 'logout']);
+    });
+});
+
+// All financial endpoints require a verified user and server-validated active tenant.
+Route::middleware(['auth', 'verified', 'organization.active'])->prefix('nexbook')->group(function (): void {
+    Route::get('/customer-statement', [NexbookCustomerStatementController::class, 'show'])->middleware('throttle:30,1');
+    Route::get('/receivables-ageing', [NexbookReceivablesAgingController::class, 'show'])->middleware('throttle:30,1');
+    Route::post('/credit-notes', [NexbookCreditNoteController::class, 'store'])->middleware('throttle:20,1');
+    Route::post('/payment-refunds', [NexbookPaymentRefundController::class, 'store'])->middleware('throttle:20,1');
+
+    Route::get('/exports/customer-statement.csv', [NexbookExportController::class, 'customerStatement'])->middleware('throttle:20,1');
+    Route::get('/exports/receivables-ageing.csv', [NexbookExportController::class, 'receivablesAging'])->middleware('throttle:20,1');
+    Route::get('/exports/invoices.csv', [NexbookExportController::class, 'invoices'])->middleware('throttle:20,1');
+    Route::get('/exports/receipts.csv', [NexbookExportController::class, 'receipts'])->middleware('throttle:20,1');
+    Route::get('/exports/credit-notes.csv', [NexbookCreditRefundExportController::class, 'creditNotes'])->middleware('throttle:20,1');
+    Route::get('/exports/refunds.csv', [NexbookCreditRefundExportController::class, 'refunds'])->middleware('throttle:20,1');
+});
