@@ -96,6 +96,7 @@ class NexbookFileController extends Controller
             'expected_sha256' => ['required', 'string', 'size:64', 'regex:/^[a-f0-9]{64}$/i'],
         ]);
         abort_unless(mb_check_encoding($data['content'], 'UTF-8') && !str_contains($data['content'], chr(0)), 422, 'Text content must be valid UTF-8 without null bytes.');
+        abort_if(strlen($data['content']) > 1_000_000, 413, 'Text files are limited to 1 MB in the editor.');
 
         $newPath = null;
         $oldPath = null;
