@@ -3,6 +3,7 @@
 namespace App\\Http\\Controllers;
 
 use App\\Models\\NexbookInvoice;
+use App\\Models\\NexispAccount;
 use App\\Services\\Nexisp\\NexbookInvoiceService;
 use Illuminate\\Http\\JsonResponse;
 use Illuminate\\Http\\Request;
@@ -10,6 +11,24 @@ use Illuminate\\Validation\\ValidationException;
 
 class NexbookInvoiceController extends Controller
 {
+    public function editor(): \Illuminate\View\View
+    {
+        return view('nexbook.invoice-studio');
+    }
+
+    public function accountOptions(Request $request): JsonResponse
+    {
+        $organization = $request->attributes->get('activeOrganization');
+        $accounts = NexispAccount::query()
+            ->where('organization_id', $organization->id)
+            ->where('is_active', true)
+            ->whereIn('type', ['asset', 'liability', 'revenue', 'income'])
+            ->orderBy('code')
+            ->get(['id', 'code', 'name', 'type']);
+
+        return response()->json(['data' => $accounts]);
+    }
+
     public function index(Request $request): JsonResponse
     {
         $organization = $request->attributes->get('activeOrganization');
