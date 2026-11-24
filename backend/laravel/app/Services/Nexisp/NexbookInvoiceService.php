@@ -125,11 +125,11 @@ class NexbookInvoiceService
             if ($usesTaxStudio) {
                 $quote = $this->taxCalculator->calculate(
                     $organizationId,
-                    array_map(fn (array $line) => [
+                    array_map(fn (array $line, int $index) => [
                         'description' => $line['description'],
                         'amount' => $line['line_total'],
-                        'tax_code' => strtoupper(trim((string) $lines[array_search($line, $normalisedLines, true)]['tax_code'])),
-                    ], $normalisedLines),
+                        'tax_code' => strtoupper(trim((string) $lines[$index]['tax_code'])),
+                    ], $normalisedLines, array_keys($normalisedLines)),
                     $issueDate,
                 );
                 $taxSnapshot = $quote;
