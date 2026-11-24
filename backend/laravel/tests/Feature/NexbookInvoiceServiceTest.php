@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\NexbookInvoice;
 use App\Models\NexispAccount;
 use App\Models\Organization;
+use App\Models\User;
 use App\Services\Nexisp\NexbookInvoiceService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
