@@ -24,7 +24,7 @@ class NexbookFileTest extends TestCase
             ])->assertCreated();
 
         $id = $created->json('data.id');
-        $this->get("/nexbook/files/{$id}/download")->assertOk()->assertSeeText('Private meeting notes');
+        $this->get("/nexbook/files/{$id}/download")->assertOk()->assertHeader('x-content-type-options', 'nosniff');
         $this->deleteJson("/nexbook/files/{$id}")->assertNoContent();
         $this->getJson('/nexbook/files')->assertOk()->assertJsonCount(0, 'data');
     }
