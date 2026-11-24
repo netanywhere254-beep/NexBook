@@ -31,7 +31,11 @@ class NexbookFinancialReportTest extends TestCase
         ]);
 
         $this->actingAs($owner)->withSession(['active_organization_id' => $organization->id])
-            ->getJson('/nexbook/reports/trial-balance?from=2026-01-01&to=2026-12-31')
+            ->get('/nexbook/reports')
+            ->assertOk()
+            ->assertSee('Financial Reports');
+
+        $this->getJson('/nexbook/reports/trial-balance?from=2026-01-01&to=2026-12-31')
             ->assertOk()
             ->assertJsonPath('data.0.name', 'Cash')
             ->assertJsonMissing(['name' => 'Foreign Cash']);
