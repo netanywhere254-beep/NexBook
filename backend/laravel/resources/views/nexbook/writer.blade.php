@@ -22,7 +22,7 @@
     </style>
 </head>
 <body>
-<header class="top"><div class="brand">NexBook <span>Writer</span></div><a href="/nexbook">Back to workspace</a></header>
+<header class="top"><div class="brand">NexBook <span>Writer</span></div><a href="/">Back to workspace</a></header>
 <div class="layout">
     <aside>
         <button class="new" id="newDoc">＋ New document</button>
