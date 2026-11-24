@@ -185,6 +185,24 @@ class NexbookInvoiceServiceTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_invoice_rejects_line_amounts_that_could_overflow_integer_arithmetic(): void
+    {
+        [$organization, , $revenue] = $this->accounts();
+
+        $this->expectException(ValidationException::class);
+        app(NexbookInvoiceService::class)->createDraft($organization->id, [
+            'customer_name' => 'Boundary Test Customer',
+            'issue_date' => '2026-11-24',
+            'due_date' => '2026-11-24',
+            'lines' => [[
+                'revenue_account_id' => $revenue->id,
+                'description' => 'Oversized invoice line',
+                'quantity' => '9999.999',
+                'unit_price' => '999999999.99',
+            ]],
+        ]);
+    }
+
     private function accounts(): array
     {
         $organization = Organization::create([
