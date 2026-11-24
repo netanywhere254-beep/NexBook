@@ -31,7 +31,7 @@ class NexbookTaxTest extends TestCase
             'taxpayer_type' => 'business',
         ]);
 
-        NexbookTaxRule::create([
+        $firstVersion = NexbookTaxRule::create([
             'jurisdiction_id' => $jurisdiction->id,
             'tax_code' => 'VAT16',
             'name' => 'Test VAT',
@@ -60,6 +60,8 @@ class NexbookTaxTest extends TestCase
             'source_url' => 'https://example.test/future-tax',
             'status' => 'published',
         ]);
+
+        $firstVersion->update(['status' => 'retired']);
 
         $this->actingAs($user)->withSession(['active_organization_id' => $organization->id])
             ->postJson('/nexbook/tax/calculate', [
@@ -343,6 +345,11 @@ class NexbookTaxTest extends TestCase
 
         $rule->refresh();
         $this->assertSame(1000, $rule->rate_basis_points);
+        NexbookTaxRule::create([
+            'jurisdiction_id' => $jurisdiction->id, 'tax_code' => 'LOCKED', 'name' => 'Successor test rule',
+            'rate_basis_points' => 1200, 'is_inclusive' => false, 'is_compound' => false,
+            'effective_from' => '2027-01-01', 'rule_version' => 2, 'status' => 'published',
+        ]);
 
         $rule->update(['status' => 'retired']);
         $this->assertSame('retired', $rule->fresh()->status);
