@@ -98,8 +98,8 @@ class NexbookDocumentTest extends TestCase
             'email' => "documents{$sequence}@example.test",
             'password' => 'password',
             'status' => 'active',
-            'email_verified_at' => now(),
         ]);
+        $user->forceFill(['email_verified_at' => now()])->save();
 
         $organization = Organization::create([
             'name' => $name,
