@@ -161,7 +161,17 @@ class FinancialReportingService
         $negative = str_starts_with($value, '-');
         $value = ltrim($value, '-');
         [$whole, $fraction] = array_pad(explode('.', $value, 2), 2, '');
-        $minor = ((int) $whole * 100) + (int) str_pad($fraction, 2, '0');
+        $whole = ltrim($whole, '0');
+        $whole = $whole === '' ? '0' : $whole;
+        $fraction = str_pad($fraction, 2, '0');
+        $maxWhole = (string) intdiv(PHP_INT_MAX, 100);
+        $maxFraction = PHP_INT_MAX % 100;
+        if (strlen($whole) > strlen($maxWhole)
+            || (strlen($whole) === strlen($maxWhole) && strcmp($whole, $maxWhole) > 0)
+            || ($whole === $maxWhole && (int) $fraction > $maxFraction)) {
+            throw new InvalidArgumentException('A monetary amount exceeds the supported integer precision.');
+        }
+        $minor = ((int) $whole * 100) + (int) $fraction;
         return $negative ? -$minor : $minor;
     }
 
