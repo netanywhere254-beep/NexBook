@@ -7,6 +7,7 @@ use App\Http\Controllers\NexbookCustomerStatementController;
 use App\Http\Controllers\NexbookDocumentController;
 use App\Http\Controllers\NexbookFileController;
 use App\Http\Controllers\NexbookExportController;
+use App\Http\Controllers\NexbookFinancialReportController;
 use App\Http\Controllers\NexbookInvoiceController;
 use App\Http\Controllers\NexbookPaymentController;
 use App\Http\Controllers\NexbookPaymentRefundController;
