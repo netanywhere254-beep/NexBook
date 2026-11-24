@@ -28,8 +28,11 @@ class NexbookXlsxExportService
         $rowNumber = 1;
         $xmlRows[] = $this->rowXml($headers, $rowNumber++, true);
         foreach ($rows as $row) {
-            if ($rowNumber > 50002) {
+            if ($rowNumber > 50001) {
                 throw new RuntimeException('This export exceeds the 50,000 row limit. Narrow the report period.');
+            }
+            if (count($row) > count($headers)) {
+                throw new RuntimeException('A spreadsheet row contains more cells than the header.');
             }
             $xmlRows[] = $this->rowXml($row, $rowNumber++);
         }
@@ -133,6 +136,8 @@ class NexbookXlsxExportService
 
     private function xml(string $value): string
     {
+        $value = mb_convert_encoding($value, 'UTF-8', 'UTF-8');
+        $value = preg_replace('/[^\\x{9}\\x{A}\\x{D}\\x{20}-\\x{D7FF}\\x{E000}-\\x{FFFD}\\x{10000}-\\x{10FFFF}]/u', '', $value) ?? '';
         return htmlspecialchars($value, ENT_XML1 | ENT_QUOTES, 'UTF-8');
     }
 }
