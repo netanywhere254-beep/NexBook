@@ -3,6 +3,8 @@
 namespace Tests\Feature;
 
 use App\Models\NexispAccount;
+use App\Models\NexispJournalEntry;
+use App\Models\NexispJournalLine;
 use App\Models\Organization;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -51,6 +53,89 @@ class NexbookFinancialReportTest extends TestCase
         $this->getJson('/nexbook/reports/balance-sheet?as_at=2026-12-31')
             ->assertOk()
             ->assertJsonPath('data.assets', '0.00');
+    }
+
+    public function test_financial_statements_use_only_posted_entries_within_the_requested_currency_and_dates(): void
+    {
+        $organization = Organization::create([
+            'name' => 'Ledger Report Tenant', 'slug' => 'ledger-report-tenant',
+            'type' => 'business', 'status' => 'active',
+        ]);
+        $owner = $this->userFor($organization, 'ledger-report@example.test', 'owner');
+
+        $cash = $this->account($organization, '1000', 'Cash', 'asset', 'debit');
+        $expense = $this->account($organization, '5000', 'Operating expense', 'expense', 'debit');
+        $revenue = $this->account($organization, '4000', 'Service revenue', 'revenue', 'credit');
+
+        $posted = NexispJournalEntry::create([
+            'organization_id' => $organization->id,
+            'created_by' => $owner->id,
+            'posted_by' => $owner->id,
+            'entry_number' => 'JR-REPORT-001',
+            'entry_date' => '2026-05-10',
+            'description' => 'Test operating activity',
+            'currency' => 'KES',
+            'status' => 'posted',
+            'posted_at' => now(),
+        ]);
+        NexispJournalLine::create(['journal_entry_id' => $posted->id, 'account_id' => $cash->id, 'debit' => '70.00', 'credit' => '0.00']);
+        NexispJournalLine::create(['journal_entry_id' => $posted->id, 'account_id' => $expense->id, 'debit' => '30.00', 'credit' => '0.00']);
+        NexispJournalLine::create(['journal_entry_id' => $posted->id, 'account_id' => $revenue->id, 'debit' => '0.00', 'credit' => '100.00']);
+
+        $draft = NexispJournalEntry::create([
+            'organization_id' => $organization->id,
+            'created_by' => $owner->id,
+            'entry_number' => 'JR-REPORT-DRAFT',
+            'entry_date' => '2026-05-11',
+            'description' => 'Draft must not appear',
+            'currency' => 'KES',
+            'status' => 'draft',
+        ]);
+        NexispJournalLine::create(['journal_entry_id' => $draft->id, 'account_id' => $cash->id, 'debit' => '900.00', 'credit' => '0.00']);
+
+        $usd = NexispJournalEntry::create([
+            'organization_id' => $organization->id,
+            'created_by' => $owner->id,
+            'posted_by' => $owner->id,
+            'entry_number' => 'JR-REPORT-USD',
+            'entry_date' => '2026-05-12',
+            'description' => 'Other currency must not be converted silently',
+            'currency' => 'USD',
+            'status' => 'posted',
+            'posted_at' => now(),
+        ]);
+        NexispJournalLine::create(['journal_entry_id' => $usd->id, 'account_id' => $cash->id, 'debit' => '500.00', 'credit' => '0.00']);
+
+        $this->actingAs($owner)->withSession(['active_organization_id' => $organization->id])
+            ->getJson('/nexbook/reports/trial-balance?from=2026-05-01&to=2026-05-31&currency=KES')
+            ->assertOk()
+            ->assertJsonPath('data.0.debits', '70.00')
+            ->assertJsonPath('data.1.debits', '30.00')
+            ->assertJsonPath('data.2.credits', '100.00');
+
+        $this->getJson('/nexbook/reports/income-statement?from=2026-05-01&to=2026-05-31&currency=KES')
+            ->assertOk()
+            ->assertJsonPath('data.revenue', '100.00')
+            ->assertJsonPath('data.expenses', '30.00')
+            ->assertJsonPath('data.net_profit', '70.00');
+
+        $this->getJson('/nexbook/reports/balance-sheet?as_at=2026-05-31&currency=KES')
+            ->assertOk()
+            ->assertJsonPath('data.assets', '70.00')
+            ->assertJsonPath('data.current_earnings', '70.00')
+            ->assertJsonPath('data.liabilities_and_equity', '70.00');
+    }
+
+    private function account(Organization $organization, string $code, string $name, string $type, string $normalBalance): NexispAccount
+    {
+        return NexispAccount::create([
+            'organization_id' => $organization->id,
+            'code' => $code,
+            'name' => $name,
+            'type' => $type,
+            'normal_balance' => $normalBalance,
+            'is_active' => true,
+        ]);
     }
 
     public function test_financial_report_rejects_invalid_date_ranges_and_currency(): void
