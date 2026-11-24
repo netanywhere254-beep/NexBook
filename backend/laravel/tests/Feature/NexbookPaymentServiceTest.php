@@ -178,6 +178,7 @@ class NexbookPaymentServiceTest extends TestCase
             'method' => 'mobile_money',
             'amount' => '75.00',
             'reference' => 'TEST-MPESA-REF',
+            'idempotency_key' => '3c7b3e5e-7d6a-4f27-8d8e-2b7f2a1a4c55',
             'allocations' => [['invoice_id' => $invoice->id, 'amount' => '75.00']],
         ];
 
@@ -191,6 +192,14 @@ class NexbookPaymentServiceTest extends TestCase
             ->assertJsonPath('data.amount', '75.00');
 
         $receipt = NexbookPayment::query()->where('organization_id', $organization->id)->firstOrFail();
+        $this->postJson('/nexbook/payments', $payload)
+            ->assertOk()
+            ->assertJsonPath('data.id', $receipt->id);
+        $changedPayload = $payload;
+        $changedPayload['amount'] = '70.00';
+        $changedPayload['allocations'][0]['amount'] = '70.00';
+        $this->postJson('/nexbook/payments', $changedPayload)->assertUnprocessable();
+        $this->assertDatabaseCount('nexbook_payments', 1);
         $this->get("/nexbook/payments/{$receipt->id}/print")
             ->assertOk()
             ->assertSee($receipt->receipt_number)
