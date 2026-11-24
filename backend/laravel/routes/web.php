@@ -72,6 +72,7 @@ Route::middleware(['auth', 'verified', 'organization.active'])->prefix('nexbook'
     Route::put('/resumes/{resume}', [NexbookResumeController::class, 'update'])->whereNumber('resume')->middleware('throttle:20,1');
     Route::delete('/resumes/{resume}', [NexbookResumeController::class, 'destroy'])->whereNumber('resume')->middleware('throttle:10,1');
 
+    Route::get('/tax-studio', [NexbookTaxController::class, 'editor'])->middleware('throttle:60,1');
     Route::get('/tax/jurisdictions', [NexbookTaxController::class, 'jurisdictions'])->middleware('throttle:30,1');
     Route::get('/tax/rules', [NexbookTaxController::class, 'rules'])->middleware('throttle:30,1');
     Route::get('/tax/profile', [NexbookTaxController::class, 'profile'])->middleware('throttle:30,1');
