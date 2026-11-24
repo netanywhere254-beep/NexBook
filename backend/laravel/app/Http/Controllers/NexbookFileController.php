@@ -78,6 +78,7 @@ class NexbookFileController extends Controller
 
         $content = Storage::disk('local')->get($record->storage_path);
         abort_unless(is_string($content) && mb_check_encoding($content, 'UTF-8') && !str_contains($content, chr(0)), 415, 'This file is not valid UTF-8 text.');
+        abort_unless(hash_equals((string) $record->sha256, hash('sha256', $content)), 409, 'Stored file integrity check failed.');
 
         return response()->json(['data' => [
             'id' => $record->id,
