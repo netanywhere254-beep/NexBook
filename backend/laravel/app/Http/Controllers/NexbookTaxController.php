@@ -7,6 +7,7 @@ use App\Models\NexbookTaxJurisdiction;
 use App\Services\NexbookTaxCalculator;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 
 class NexbookTaxController extends Controller
 {
@@ -65,6 +66,7 @@ class NexbookTaxController extends Controller
     public function updateProfile(Request $request): JsonResponse
     {
         $organization = $request->attributes->get('activeOrganization');
+        Gate::forUser($request->user())->authorize('update', $organization);
         $data = $request->validate([
             'jurisdiction_id' => ['required', 'integer', 'exists:nexbook_tax_jurisdictions,id'],
             'taxpayer_type' => ['required', 'string', 'in:individual,business,nonprofit,other'],
