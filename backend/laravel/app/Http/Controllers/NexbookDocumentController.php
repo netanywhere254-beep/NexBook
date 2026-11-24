@@ -29,8 +29,8 @@ class NexbookDocumentController extends Controller
             $data = $request->validate(['search' => ['string', 'max:120']]);
             $term = trim($data['search']);
             $query->where(function ($builder) use ($term): void {
-                $builder->where('title', 'like', '%' . addcslashes($term, '%_\') . '%')
-                    ->orWhere('content', 'like', '%' . addcslashes($term, '%_\') . '%');
+                $builder->where('title', 'like', '%' . addcslashes($term, '%_') . '%')
+                    ->orWhere('content', 'like', '%' . addcslashes($term, '%_') . '%');
             });
         }
 
