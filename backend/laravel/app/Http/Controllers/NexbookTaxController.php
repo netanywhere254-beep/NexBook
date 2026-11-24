@@ -53,7 +53,7 @@ class NexbookTaxController extends Controller
             'calculation_date' => ['required', 'date_format:Y-m-d'],
             'lines' => ['required', 'array', 'min:1', 'max:100'],
             'lines.*.description' => ['nullable', 'string', 'max:255'],
-            'lines.*.amount' => ['required', 'string', 'regex:/^\d{1,14}(?:\.\d{1,2})?$/'],
+            'lines.*.amount' => ['required', 'string', 'regex:/^\d{1,12}(?:\.\d{1,2})?$/'],
             'lines.*.tax_code' => ['required', 'string', 'max:40'],
         ]);
 
