@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\NexbookInvoice;
 use App\Models\NexispAccount;
 use App\Models\Organization;
+use App\Models\NexbookPayment;
 use App\Models\User;
 use App\Services\Nexisp\NexbookInvoiceService;
 use App\Services\Nexisp\NexbookPaymentService;
@@ -189,7 +190,7 @@ class NexbookPaymentServiceTest extends TestCase
             ->assertJsonPath('data.status', 'posted')
             ->assertJsonPath('data.amount', '75.00');
 
-        $receipt = \\App\\Models\\NexbookPayment::query()->where('organization_id', $organization->id)->firstOrFail();
+        $receipt = NexbookPayment::query()->where('organization_id', $organization->id)->firstOrFail();
         $this->get("/nexbook/payments/{$receipt->id}/print")
             ->assertOk()
             ->assertSee($receipt->receipt_number)
