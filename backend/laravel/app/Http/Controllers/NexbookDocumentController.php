@@ -128,8 +128,11 @@ class NexbookDocumentController extends Controller
         $base = str($record->title)->slug()->limit(80, '')->toString() ?: 'nexbook-note';
         $content = (string) $record->content;
         if ($format === 'rtf') {
-            $escaped = str_replace(['\', '{', '}', "\r\n", "\n", "\r"], ['\\', '\{', '\}', "\par ", "\par ", ''], $content);
-            $body = "{\rtf1\ansi\deff0 {\fonttbl {\f0 Arial;}}\f0\fs22 " . $escaped . '}';
+            $slash = chr(92);
+            $escaped = str_replace($slash, $slash . $slash, $content);
+            $escaped = str_replace(['{', '}'], [$slash . '{', $slash . '}'], $escaped);
+            $escaped = str_replace(["\r\n", "\n", "\r"], [$slash . 'par ', $slash . 'par ', ''], $escaped);
+            $body = '{' . $slash . 'rtf1' . $slash . 'ansi' . $slash . 'deff0 {' . $slash . 'fonttbl {' . $slash . 'f0 Arial;}}' . $slash . 'f0' . $slash . 'fs22 ' . $escaped . '}';
             return response($body, 200, [
                 'Content-Type' => 'application/rtf; charset=utf-8',
                 'Content-Disposition' => 'attachment; filename="' . $base . '.rtf"',
