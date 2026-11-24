@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\NexbookInvoice;
 use App\Models\NexispAccount;
 use App\Services\Nexisp\NexbookInvoiceService;
+use App\Services\Nexisp\NexispChartOfAccountsService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -14,6 +15,17 @@ class NexbookInvoiceController extends Controller
     public function editor(): \Illuminate\View\View
     {
         return view('nexbook.invoice-studio');
+    }
+
+    public function initializeAccounts(Request $request, NexispChartOfAccountsService $service): JsonResponse
+    {
+        $organization = $request->attributes->get('activeOrganization');
+        $membership = $request->user()->organizations()->whereKey($organization->id)->first();
+        abort_unless($membership && in_array($membership->pivot->role, ['owner', 'admin'], true), 403);
+
+        $service->ensureDefaults((int) $organization->id);
+
+        return $this->accountOptions($request);
     }
 
     public function accountOptions(Request $request): JsonResponse
