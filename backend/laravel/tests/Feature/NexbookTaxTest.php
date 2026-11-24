@@ -221,8 +221,8 @@ class NexbookTaxTest extends TestCase
             ->assertJsonPath('data.0.tax_code', 'LIVE')
             ->assertJsonPath('data.0.rule_version', 2)
             ->assertJsonPath('data.0.rate_basis_points', 600)
-            ->assertJsonPath('data.0.legal_reference', 'Synthetic source reference')
-            ->assertJsonPath('data.0.source_url', 'https://example.test/tax-source')
+            ->assertJsonPath('data.0.legal_reference', 'Updated synthetic source')
+            ->assertJsonPath('data.0.source_url', 'https://example.test/tax-source-v2')
             ->assertJsonPath('data.0.is_compound', false);
     }
 
