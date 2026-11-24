@@ -209,6 +209,10 @@ class NexbookPaymentServiceTest extends TestCase
             ->assertSee($receipt->receipt_number)
             ->assertSee('TEST-MPESA-REF');
 
+        $this->get('/nexbook/exports/receipts.xlsx?from=2026-11-24&to=2026-11-24')
+            ->assertOk()
+            ->assertHeader('content-type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+
         $foreign = Organization::create([
             'name' => 'Foreign Receipt Organisation',
             'slug' => 'foreign-receipt-organisation',
