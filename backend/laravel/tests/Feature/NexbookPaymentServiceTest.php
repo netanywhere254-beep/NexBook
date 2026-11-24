@@ -183,7 +183,9 @@ class NexbookPaymentServiceTest extends TestCase
         ];
 
         $this->actingAs($member)->withSession(['active_organization_id' => $organization->id])
-            ->postJson('/nexbook/payments', $payload)->assertForbidden();
+            ->get('/nexbook/receipt-studio')->assertOk()->assertSee('Receipt Studio');
+        $this->getJson('/nexbook/payments')->assertOk();
+        $this->postJson('/nexbook/payments', $payload)->assertForbidden();
 
         $this->actingAs($owner)->withSession(['active_organization_id' => $organization->id])
             ->postJson('/nexbook/payments', $payload)
