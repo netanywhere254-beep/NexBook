@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\NexbookResume;
+use App\Services\Nexisp\NexbookDocxExportService;
+use Illuminate\Http\Response;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -47,6 +49,41 @@ class NexbookResumeController extends Controller
         $record->version++;
         $record->save();
         return response()->json(['data' => $record->refresh()]);
+    }
+
+    public function export(Request $request, int $resume, NexbookDocxExportService $docx): Response
+    {
+        $record = $this->owned($request, $resume);
+        $content = $record->content ?? [];
+        $personal = $content['personal'] ?? [];
+        $paragraphs = [
+            ['style' => 'Title', 'text' => (string) ($personal['name'] ?? $record->title)],
+            ['style' => 'Normal', 'text' => implode(' · ', array_filter([
+                $personal['email'] ?? null, $personal['phone'] ?? null, $personal['location'] ?? null,
+            ]))],
+        ];
+
+        $sections = [
+            'PROFILE' => isset($content['summary']) ? [(string) $content['summary']] : [],
+            'EXPERIENCE' => $content['experience'] ?? [],
+            'EDUCATION' => $content['education'] ?? [],
+            'SKILLS' => isset($content['skills']) ? [implode(' · ', $content['skills'])] : [],
+            'CERTIFICATIONS' => $content['certifications'] ?? [],
+            'LANGUAGES' => $content['languages'] ?? [],
+            'REFERENCES' => $content['references'] ?? [],
+        ];
+        foreach ($sections as $heading => $items) {
+            if (!is_array($items) || $items === []) continue;
+            $paragraphs[] = ['style' => 'Heading1', 'text' => $heading];
+            foreach ($items as $item) {
+                if (is_scalar($item) && trim((string) $item) !== '') {
+                    $paragraphs[] = ['style' => 'ListParagraph', 'text' => '• ' . trim((string) $item)];
+                }
+            }
+        }
+
+        $filename = str($record->title)->slug()->limit(80, '')->toString() ?: 'nexbook-resume';
+        return $docx->download($filename . '.docx', $paragraphs);
     }
 
     public function destroy(Request $request, int $resume): JsonResponse
