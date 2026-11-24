@@ -127,7 +127,10 @@ class NexbookPaymentService
                 ->keyBy('id');
             $deposit = $accounts->get($depositAccountId);
             $receivable = $accounts->get($receivableAccountId);
-            if ($depositAccountId === $receivableAccountId) {\n                throw ValidationException::withMessages(['deposit_account_id' => 'The deposit and receivable accounts must be different.']);\n            }\n            if (!$deposit || $deposit->type !== 'asset') {
+            if ($depositAccountId === $receivableAccountId) {
+                throw ValidationException::withMessages(['deposit_account_id' => 'The deposit and receivable accounts must be different.']);
+            }
+            if (!$deposit || $deposit->type !== 'asset') {
                 throw ValidationException::withMessages(['deposit_account_id' => 'The deposit account must be an active asset account belonging to this organization.']);
             }
             if (!$receivable || $receivable->type !== 'asset') {
