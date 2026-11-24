@@ -66,3 +66,7 @@ The Nexcorp repository remains unchanged by this extraction.
 ## Tax Studio governance
 
 See [Tax Studio governance and invoice integration](docs/TAX_STUDIO_GOVERNANCE.md) for jurisdiction setup, effective-dated rule versioning, immutable invoice tax snapshots, calculation limits, and multi-country rollout safeguards.
+
+## Vercel frontend deployment
+
+See [Vercel frontend deployment guide](docs/VERCEL_DEPLOYMENT.md). The Vercel project root must be set to `web`; Laravel remains a separately hosted backend.
