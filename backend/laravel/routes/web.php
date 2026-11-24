@@ -52,6 +52,8 @@ Route::prefix('auth')->group(function (): void {
 
 // All business data endpoints require a verified user and server-validated active tenant.
 Route::middleware(['auth', 'verified', 'organization.active'])->prefix('nexbook')->group(function (): void {
+    Route::get('/', fn () => view('nexbook.workspace'))->middleware('throttle:60,1');
+    Route::get('/workspace', fn () => view('nexbook.workspace'))->middleware('throttle:60,1');
     Route::get('/invoices', [NexbookInvoiceController::class, 'index'])->middleware('throttle:60,1');
     Route::post('/invoices', [NexbookInvoiceController::class, 'store'])->middleware('throttle:20,1');
     Route::get('/invoices/{invoice}', [NexbookInvoiceController::class, 'show'])->whereNumber('invoice')->middleware('throttle:60,1');
