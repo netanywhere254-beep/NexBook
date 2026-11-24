@@ -11,6 +11,11 @@ use Symfony\Component\HttpFoundation\Response;
 
 class NexbookFileController extends Controller
 {
+    public function editor(): \\Illuminate\\View\\View
+    {
+        return view('nexbook.file-studio');
+    }
+
     private const ALLOWED_MIMES = [
         'pdf', 'docx', 'odt', 'rtf', 'txt', 'md',
         'xlsx', 'csv', 'pptx', 'jpg', 'jpeg', 'png', 'webp',
