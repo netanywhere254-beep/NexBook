@@ -176,7 +176,7 @@ class NexbookInvoiceServiceTest extends TestCase
         $invoiceExport = $this->get('/nexbook/exports/invoices.xlsx?from=2026-11-24&to=2026-11-24')
             ->assertOk()
             ->assertHeader('content-type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-        $archive = new \\ZipArchive();
+        $archive = new \ZipArchive();
         $exportPath = $invoiceExport->baseResponse->getFile()->getPathname();
         $this->assertSame(true, $archive->open($exportPath));
         $worksheet = $archive->getFromName('xl/worksheets/sheet1.xml');
