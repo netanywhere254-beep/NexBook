@@ -1,0 +1,76 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\NexbookResume;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+
+class NexbookResumeController extends Controller
+{
+    public function index(Request $request): JsonResponse
+    {
+        $organization = $request->attributes->get('activeOrganization');
+        return response()->json(NexbookResume::query()
+            ->where('organization_id', $organization->id)
+            ->select(['id', 'title', 'template_key', 'status', 'version', 'updated_at'])
+            ->latest('updated_at')->paginate(20));
+    }
+
+    public function store(Request $request): JsonResponse
+    {
+        $organization = $request->attributes->get('activeOrganization');
+        $data = $this->validated($request);
+        $resume = NexbookResume::create([
+            ...$data,
+            'organization_id' => $organization->id,
+            'created_by' => $request->user()->id,
+        ]);
+        return response()->json(['data' => $resume], 201);
+    }
+
+    public function show(Request $request, int $resume): JsonResponse
+    {
+        return response()->json(['data' => $this->owned($request, $resume)]);
+    }
+
+    public function update(Request $request, int $resume): JsonResponse
+    {
+        $record = $this->owned($request, $resume);
+        $data = $this->validated($request);
+        $record->fill($data);
+        $record->version++;
+        $record->save();
+        return response()->json(['data' => $record->refresh()]);
+    }
+
+    public function destroy(Request $request, int $resume): JsonResponse
+    {
+        $this->owned($request, $resume)->delete();
+        return response()->json([], 204);
+    }
+
+    private function owned(Request $request, int $id): NexbookResume
+    {
+        $organization = $request->attributes->get('activeOrganization');
+        return NexbookResume::query()->where('organization_id', $organization->id)->findOrFail($id);
+    }
+
+    private function validated(Request $request): array
+    {
+        return $request->validate([
+            'title' => ['required', 'string', 'min:1', 'max:180'],
+            'template_key' => ['required', 'string', 'in:professional,modern,classic,creative,compact'],
+            'status' => ['sometimes', 'string', 'in:draft,ready,archived'],
+            'content' => ['required', 'array'],
+            'content.personal' => ['sometimes', 'array'],
+            'content.summary' => ['sometimes', 'string', 'max:5000'],
+            'content.experience' => ['sometimes', 'array', 'max:30'],
+            'content.education' => ['sometimes', 'array', 'max:30'],
+            'content.skills' => ['sometimes', 'array', 'max:100'],
+            'content.certifications' => ['sometimes', 'array', 'max:50'],
+            'content.languages' => ['sometimes', 'array', 'max:30'],
+            'content.references' => ['sometimes', 'array', 'max:30'],
+        ]);
+    }
+}
