@@ -46,6 +46,11 @@ class NexbookResumeTest extends TestCase
         $this->getJson('/nexbook/resumes')
             ->assertOk()
             ->assertJsonPath('data.0.title', 'Network Engineer CV 2026');
+
+        $this->get("/nexbook/resumes/{$id}/export")
+            ->assertOk()
+            ->assertHeader('content-type', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document')
+            ->assertDownload('network-engineer-cv-2026.docx');
     }
 
     public function test_resume_cannot_be_read_updated_or_deleted_by_another_organization(): void
@@ -63,6 +68,8 @@ class NexbookResumeTest extends TestCase
 
         $this->actingAs($otherUser)->withSession(['active_organization_id' => $otherOrganization->id])
             ->getJson("/nexbook/resumes/{$id}")->assertNotFound();
+
+        $this->get("/nexbook/resumes/{$id}/export")->assertNotFound();
 
         $this->putJson("/nexbook/resumes/{$id}", [
             'title' => 'Stolen CV',
