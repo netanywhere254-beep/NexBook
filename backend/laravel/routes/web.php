@@ -57,6 +57,7 @@ Route::middleware(['auth', 'verified', 'organization.active'])->prefix('nexbook'
     Route::get('/invoices/{invoice}', [NexbookInvoiceController::class, 'show'])->whereNumber('invoice')->middleware('throttle:60,1');
     Route::post('/invoices/{invoice}/issue', [NexbookInvoiceController::class, 'issue'])->whereNumber('invoice')->middleware('throttle:10,1');
 
+    Route::get('/file-studio', [NexbookFileController::class, 'editor'])->middleware('throttle:60,1');
     Route::get('/files', [NexbookFileController::class, 'index'])->middleware('throttle:40,1');
     Route::post('/files', [NexbookFileController::class, 'store'])->middleware('throttle:10,1');
     Route::get('/files/{file}/download', [NexbookFileController::class, 'download'])->whereNumber('file')->middleware('throttle:20,1');
