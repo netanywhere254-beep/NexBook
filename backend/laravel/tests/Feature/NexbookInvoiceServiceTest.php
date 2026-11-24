@@ -144,6 +144,47 @@ class NexbookInvoiceServiceTest extends TestCase
             ->assertJsonMissing(['id' => $foreignRevenue->id]);
     }
 
+    public function test_only_owner_or_admin_can_initialize_the_default_chart_of_accounts(): void
+    {
+        $organization = Organization::create([
+            'name' => 'New ISP',
+            'slug' => 'new-isp-chart',
+            'type' => 'isp',
+            'status' => 'active',
+        ]);
+        $owner = User::create([
+            'name' => 'Chart Owner',
+            'email' => 'chart-owner@example.test',
+            'password' => 'password',
+            'status' => 'active',
+        ]);
+        $owner->forceFill(['email_verified_at' => now()])->save();
+        $owner->organizations()->attach($organization->id, [
+            'role' => 'owner', 'status' => 'active', 'joined_at' => now(),
+        ]);
+
+        $this->actingAs($owner)->withSession(['active_organization_id' => $organization->id])
+            ->postJson('/nexbook/accounts/initialize')
+            ->assertOk()
+            ->assertJsonFragment(['code' => '4100', 'name' => 'Internet Subscription Revenue', 'type' => 'revenue'])
+            ->assertJsonFragment(['code' => '1200', 'name' => 'Accounts Receivable', 'type' => 'asset']);
+
+        $member = User::create([
+            'name' => 'Chart Member',
+            'email' => 'chart-member@example.test',
+            'password' => 'password',
+            'status' => 'active',
+        ]);
+        $member->forceFill(['email_verified_at' => now()])->save();
+        $member->organizations()->attach($organization->id, [
+            'role' => 'member', 'status' => 'active', 'joined_at' => now(),
+        ]);
+
+        $this->actingAs($member)->withSession(['active_organization_id' => $organization->id])
+            ->postJson('/nexbook/accounts/initialize')
+            ->assertForbidden();
+    }
+
     private function accounts(): array
     {
         $organization = Organization::create([
