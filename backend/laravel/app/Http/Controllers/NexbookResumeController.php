@@ -69,13 +69,23 @@ class NexbookResumeController extends Controller
             'status' => ['sometimes', 'string', 'in:draft,ready,archived'],
             'content' => ['required', 'array'],
             'content.personal' => ['sometimes', 'array'],
+            'content.personal.name' => ['sometimes', 'string', 'max:160'],
+            'content.personal.email' => ['sometimes', 'nullable', 'email', 'max:254'],
+            'content.personal.phone' => ['sometimes', 'nullable', 'string', 'max:40'],
+            'content.personal.location' => ['sometimes', 'nullable', 'string', 'max:160'],
             'content.summary' => ['sometimes', 'string', 'max:5000'],
             'content.experience' => ['sometimes', 'array', 'max:30'],
+            'content.experience.*' => ['string', 'max:5000'],
             'content.education' => ['sometimes', 'array', 'max:30'],
+            'content.education.*' => ['string', 'max:2000'],
             'content.skills' => ['sometimes', 'array', 'max:100'],
+            'content.skills.*' => ['string', 'max:120'],
             'content.certifications' => ['sometimes', 'array', 'max:50'],
+            'content.certifications.*' => ['string', 'max:500'],
             'content.languages' => ['sometimes', 'array', 'max:30'],
+            'content.languages.*' => ['string', 'max:120'],
             'content.references' => ['sometimes', 'array', 'max:30'],
+            'content.references.*' => ['string', 'max:500'],
         ]);
     }
 }
