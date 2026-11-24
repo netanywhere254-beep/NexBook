@@ -62,9 +62,19 @@ class NexbookInvoiceService
                     throw ValidationException::withMessages(["lines.{$index}" => 'Each invoice line needs a valid revenue account, description, positive quantity and positive unit price.']);
                 }
 
+                // Keep every invoice total within the supported 9-digit major-unit
+                // range and prove the multiplication safe before performing it.
+                $maxInvoiceMinor = 99_999_999_999;
+                if ($unitPriceMinor > intdiv(($maxInvoiceMinor * 1000) - 500, $quantityMilli)) {
+                    throw ValidationException::withMessages(["lines.{$index}" => 'The invoice line exceeds the maximum supported amount.']);
+                }
+
                 $lineTotalMinor = intdiv(($quantityMilli * $unitPriceMinor) + 500, 1000);
                 if ($lineTotalMinor < 1) {
                     throw ValidationException::withMessages(["lines.{$index}" => 'The line total must be at least one minor currency unit.']);
+                }
+                if ($lineTotalMinor > $maxInvoiceMinor - $subtotalMinor) {
+                    throw ValidationException::withMessages(['lines' => 'The invoice total exceeds the maximum supported amount.']);
                 }
                 $subtotalMinor += $lineTotalMinor;
                 $accountIds[] = $accountId;
