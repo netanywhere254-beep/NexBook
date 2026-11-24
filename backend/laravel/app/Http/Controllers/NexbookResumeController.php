@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\NexbookResume;
 use App\Services\Nexisp\NexbookDocxExportService;
-use Illuminate\Http\Response;
+use Symfony\Component\HttpFoundation\Response;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
