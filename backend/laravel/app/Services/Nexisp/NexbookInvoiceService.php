@@ -5,12 +5,16 @@ namespace App\Services\Nexisp;
 use App\Models\NexbookInvoice;
 use App\Models\NexispAccount;
 use App\Models\Organization;
+use App\Services\NexbookTaxCalculator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class NexbookInvoiceService
 {
-    public function __construct(private readonly JournalPostingService $journalPosting)
+    public function __construct(
+        private readonly JournalPostingService $journalPosting,
+        private readonly NexbookTaxCalculator $taxCalculator,
+    )
     {
     }
 
@@ -28,6 +32,13 @@ class NexbookInvoiceService
             $currency = strtoupper((string) ($data['currency'] ?? 'KES'));
             $taxRate = (int) ($data['tax_rate_basis_points'] ?? 0);
             $lines = $data['lines'] ?? [];
+            $usesTaxStudio = collect($lines)->contains(fn ($line) => !empty($line['tax_code']));
+            if ($usesTaxStudio && $taxRate !== 0) {
+                throw ValidationException::withMessages(['tax_rate_basis_points' => 'Choose Tax Studio rules or a legacy manual percentage, never both.']);
+            }
+            if ($usesTaxStudio && collect($lines)->contains(fn ($line) => empty($line['tax_code']))) {
+                throw ValidationException::withMessages(['lines' => 'Every invoice line must have a tax code when Tax Studio calculation is selected.']);
+            }
             $customerName = trim((string) ($data['customer_name'] ?? ''));
             if ($customerName === '' || mb_strlen($customerName) > 160) {
                 throw ValidationException::withMessages(['customer_name' => 'A customer name of 1 to 160 characters is required.']);
@@ -84,6 +95,15 @@ class NexbookInvoiceService
                     'quantity' => $this->decimalQuantity($quantityMilli),
                     'unit_price' => $this->decimalMoney($unitPriceMinor),
                     'line_total' => $this->decimalMoney($lineTotalMinor),
+                    'gross_total' => $this->decimalMoney($lineTotalMinor),
+                    'tax_code' => null,
+                    'tax_rule_id' => null,
+                    'tax_rule_version' => null,
+                    'tax_rate_basis_points' => null,
+                    'tax_amount' => '0.00',
+                    'tax_inclusive' => false,
+                    'tax_legal_reference' => null,
+                    'tax_source_url' => null,
                 ];
             }
 
@@ -101,8 +121,39 @@ class NexbookInvoiceService
                 }
             }
 
-            $taxMinor = intdiv(($subtotalMinor * $taxRate) + 5000, 10000);
-            $totalMinor = $subtotalMinor + $taxMinor;
+            $taxSnapshot = null;
+            if ($usesTaxStudio) {
+                $quote = $this->taxCalculator->calculate(
+                    $organizationId,
+                    array_map(fn (array $line) => [
+                        'description' => $line['description'],
+                        'amount' => $line['line_total'],
+                        'tax_code' => strtoupper(trim((string) $lines[array_search($line, $normalisedLines, true)]['tax_code'])),
+                    ], $normalisedLines),
+                    $issueDate,
+                );
+                $taxSnapshot = $quote;
+                $taxMinor = $this->moneyMinor($quote['tax_total']);
+                $subtotalMinor = $this->moneyMinor($quote['subtotal']);
+                $totalMinor = $this->moneyMinor($quote['total']);
+                foreach ($normalisedLines as $index => &$normalisedLine) {
+                    $taxLine = $quote['lines'][$index];
+                    $normalisedLine['line_total'] = $taxLine['net'];
+                    $normalisedLine['gross_total'] = $taxLine['gross'];
+                    $normalisedLine['tax_code'] = $taxLine['tax_code'];
+                    $normalisedLine['tax_rule_id'] = $taxLine['rule_id'];
+                    $normalisedLine['tax_rule_version'] = $taxLine['rule_version'];
+                    $normalisedLine['tax_rate_basis_points'] = $taxLine['tax_rate_basis_points'];
+                    $normalisedLine['tax_amount'] = $taxLine['tax'];
+                    $normalisedLine['tax_inclusive'] = $taxLine['inclusive'];
+                    $normalisedLine['tax_legal_reference'] = $taxLine['legal_reference'];
+                    $normalisedLine['tax_source_url'] = $taxLine['source_url'];
+                }
+                unset($normalisedLine);
+            } else {
+                $taxMinor = intdiv(($subtotalMinor * $taxRate) + 5000, 10000);
+                $totalMinor = $subtotalMinor + $taxMinor;
+            }
             $year = substr($issueDate, 0, 4);
             $prefix = "NB-{$year}-";
             $lastNumber = NexbookInvoice::query()
@@ -129,7 +180,11 @@ class NexbookInvoiceService
                 'tax_total' => $this->decimalMoney($taxMinor),
                 'total' => $this->decimalMoney($totalMinor),
                 'amount_paid' => '0.00',
-                'metadata' => ['tax_rate_basis_points' => $taxRate],
+                'metadata' => [
+                    'tax_mode' => $usesTaxStudio ? 'tax_studio' : 'manual_percentage',
+                    'tax_rate_basis_points' => $usesTaxStudio ? null : $taxRate,
+                    'tax_snapshot' => $taxSnapshot,
+                ],
             ]);
 
             $invoice->lines()->createMany($normalisedLines);
