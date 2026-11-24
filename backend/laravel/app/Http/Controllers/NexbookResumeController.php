@@ -8,7 +8,7 @@ use Illuminate\Http\Request;
 
 class NexbookResumeController extends Controller
 {
-    public function editor(): \\Illuminate\\View\\View
+    public function editor(): \Illuminate\View\View
     {
         return view('nexbook.resume-studio');
     }
