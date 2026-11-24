@@ -64,6 +64,12 @@ class NexbookFileTest extends TestCase
         $this->actingAs($otherUser)->withSession(['active_organization_id' => $otherOrganization->id])
             ->get("/nexbook/files/{$id}/download")
             ->assertNotFound();
+
+        $this->getJson("/nexbook/files/{$id}/text")->assertNotFound();
+        $this->patchJson("/nexbook/files/{$id}/text", [
+            'content' => 'Unauthorised edit',
+            'expected_sha256' => str_repeat('a', 64),
+        ])->assertNotFound();
     }
 
     private function workspace(string $name = 'Primary Workspace'): array
