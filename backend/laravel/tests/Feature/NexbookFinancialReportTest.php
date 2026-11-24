@@ -129,7 +129,9 @@ class NexbookFinancialReportTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.assets', '70.00')
             ->assertJsonPath('data.current_earnings', '70.00')
-            ->assertJsonPath('data.liabilities_and_equity', '70.00');
+            ->assertJsonPath('data.liabilities_and_equity', '70.00')
+            ->assertJsonPath('data.balance_check', 'Balanced')
+            ->assertJsonPath('data.balance_difference', '0.00');
     }
 
     private function account(Organization $organization, string $code, string $name, string $type, string $normalBalance): NexispAccount
