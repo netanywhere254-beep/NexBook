@@ -54,6 +54,7 @@ Route::middleware(['auth', 'verified', 'organization.active'])->prefix('nexbook'
     Route::get('/invoices/{invoice}', [NexbookInvoiceController::class, 'show'])->whereNumber('invoice')->middleware('throttle:60,1');
     Route::post('/invoices/{invoice}/issue', [NexbookInvoiceController::class, 'issue'])->whereNumber('invoice')->middleware('throttle:10,1');
 
+    Route::get('/writer', [NexbookDocumentController::class, 'editor'])->middleware('throttle:60,1');
     Route::get('/documents', [NexbookDocumentController::class, 'index'])->middleware('throttle:60,1');
     Route::post('/documents', [NexbookDocumentController::class, 'store'])->middleware('throttle:20,1');
     Route::get('/documents/{document}', [NexbookDocumentController::class, 'show'])->whereNumber('document')->middleware('throttle:60,1');
