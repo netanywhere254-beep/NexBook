@@ -19,7 +19,7 @@ class NexbookWorkspaceTest extends TestCase
             ->get('/nexbook')
             ->assertOk()
             ->assertSee('NexBook')
-            ->assertSee('Writer &amp; Notes', false)
+            ->assertSee('Writer & Notes', false)
             ->assertSee('Resume Studio')
             ->assertSee('File Studio');
     }
