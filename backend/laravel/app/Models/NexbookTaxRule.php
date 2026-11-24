@@ -15,6 +15,26 @@ class NexbookTaxRule extends Model
         'legal_reference', 'source_url', 'status',
     ];
 
+    protected static function booted(): void
+    {
+        static::updating(function (NexbookTaxRule $rule): void {
+            if ($rule->getOriginal('status') !== 'published') {
+                return;
+            }
+
+            $changed = array_diff(array_keys($rule->getDirty()), ['status', 'updated_at']);
+            if ($changed !== [] || ($rule->isDirty('status') && $rule->status !== 'retired')) {
+                throw new LogicException('Published tax rules are immutable. Create a new version instead.');
+            }
+        });
+
+        static::deleting(function (NexbookTaxRule $rule): void {
+            if ($rule->status === 'published') {
+                throw new LogicException('Published tax rules cannot be deleted. Retire the version instead.');
+            }
+        });
+    }
+
     protected function casts(): array
     {
         return [
