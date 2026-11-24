@@ -6,6 +6,7 @@ use App\Models\NexbookFile;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -89,24 +90,49 @@ class NexbookFileController extends Controller
 
     public function updateText(Request $request, int $file): JsonResponse
     {
-        $record = $this->owned($request, $file);
-        abort_unless(in_array($record->extension, ['txt', 'md'], true), 415, 'Only plain text and Markdown files can be edited here.');
+        $organization = $request->attributes->get('activeOrganization');
         $data = $request->validate([
             'content' => ['present', 'string', 'max:1000000'],
             'expected_sha256' => ['required', 'string', 'size:64', 'regex:/^[a-f0-9]{64}$/i'],
         ]);
-        abort_unless(hash_equals((string) $record->sha256, strtolower($data['expected_sha256'])), 409, 'This file changed since you opened it. Reload before saving.');
         abort_unless(mb_check_encoding($data['content'], 'UTF-8') && !str_contains($data['content'], chr(0)), 422, 'Text content must be valid UTF-8 without null bytes.');
 
-        $saved = Storage::disk('local')->put($record->storage_path, $data['content']);
-        if (!$saved) {
-            return response()->json(['message' => 'The edited file could not be stored.'], 500);
+        $newPath = null;
+        $oldPath = null;
+        try {
+            $record = DB::transaction(function () use ($organization, $file, $data, &$newPath, &$oldPath): NexbookFile {
+                $record = NexbookFile::query()
+                    ->where('organization_id', $organization->id)
+                    ->lockForUpdate()
+                    ->findOrFail($file);
+                abort_unless(in_array($record->extension, ['txt', 'md'], true), 415, 'Only plain text and Markdown files can be edited here.');
+                abort_unless(hash_equals((string) $record->sha256, strtolower($data['expected_sha256'])), 409, 'This file changed since you opened it. Reload before saving.');
+
+                $oldPath = $record->storage_path;
+                $newPath = 'nexbook/files/' . $organization->id . '/edited/' . Str::uuid() . '.' . $record->extension;
+                if (!Storage::disk('local')->put($newPath, $data['content'])) {
+                    throw new \RuntimeException('The edited file could not be stored.');
+                }
+
+                $record->forceFill([
+                    'storage_path' => $newPath,
+                    'size_bytes' => strlen($data['content']),
+                    'sha256' => hash('sha256', $data['content']),
+                    'mime_type' => $record->extension === 'md' ? 'text/markdown' : 'text/plain',
+                ])->save();
+
+                return $record;
+            });
+        } catch (\Throwable $exception) {
+            if ($newPath !== null) {
+                Storage::disk('local')->delete($newPath);
+            }
+            throw $exception;
         }
-        $record->forceFill([
-            'size_bytes' => strlen($data['content']),
-            'sha256' => hash('sha256', $data['content']),
-            'mime_type' => $record->extension === 'md' ? 'text/markdown' : 'text/plain',
-        ])->save();
+
+        if ($oldPath !== null && $oldPath !== $newPath) {
+            Storage::disk('local')->delete($oldPath);
+        }
 
         return response()->json(['data' => [
             'id' => $record->id,
