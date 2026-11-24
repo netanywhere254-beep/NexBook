@@ -1,13 +1,13 @@
 <?php
 
-namespace App\\Http\\Controllers;
+namespace App\Http\Controllers;
 
-use App\\Models\\NexbookFile;
-use Illuminate\\Http\\JsonResponse;
-use Illuminate\\Http\\Request;
-use Illuminate\\Support\\Facades\\Storage;
-use Illuminate\\Support\\Str;
-use Symfony\\Component\\HttpFoundation\\Response;
+use App\Models\NexbookFile;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Symfony\Component\HttpFoundation\Response;
 
 class NexbookFileController extends Controller
 {
@@ -68,7 +68,7 @@ class NexbookFileController extends Controller
         $record = $this->owned($request, $file);
         abort_unless(Storage::disk('local')->exists($record->storage_path), 404);
 
-        $safeName = preg_replace('/[\\r\\n"]+/', '_', basename($record->original_name)) ?: 'download.' . $record->extension;
+        $safeName = preg_replace('/[\r\n"]+/', '_', basename($record->original_name)) ?: 'download.' . $record->extension;
         return Storage::disk('local')->download($record->storage_path, $safeName, [
             'Content-Type' => $record->mime_type,
             'X-Content-Type-Options' => 'nosniff',
