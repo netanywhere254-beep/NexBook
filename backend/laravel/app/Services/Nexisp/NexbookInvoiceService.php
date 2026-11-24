@@ -32,6 +32,14 @@ class NexbookInvoiceService
             $currency = strtoupper((string) ($data['currency'] ?? 'KES'));
             $taxRate = (int) ($data['tax_rate_basis_points'] ?? 0);
             $lines = $data['lines'] ?? [];
+            if (!is_array($lines) || count($lines) < 1 || count($lines) > 100) {
+                throw ValidationException::withMessages(['lines' => 'An invoice must contain between 1 and 100 lines.']);
+            }
+            foreach ($lines as $index => $line) {
+                if (!is_array($line)) {
+                    throw ValidationException::withMessages(["lines.{$index}" => 'Each invoice line must be a structured line item.']);
+                }
+            }
             $usesTaxStudio = collect($lines)->contains(fn ($line) => !empty($line['tax_code']));
             if ($usesTaxStudio && $taxRate !== 0) {
                 throw ValidationException::withMessages(['tax_rate_basis_points' => 'Choose Tax Studio rules or a legacy manual percentage, never both.']);
@@ -56,10 +64,6 @@ class NexbookInvoiceService
             if ($taxRate < 0 || $taxRate > 10000) {
                 throw ValidationException::withMessages(['tax_rate_basis_points' => 'Tax rate must be between 0 and 100 percent.']);
             }
-            if (!is_array($lines) || count($lines) < 1 || count($lines) > 100) {
-                throw ValidationException::withMessages(['lines' => 'An invoice must contain between 1 and 100 lines.']);
-            }
-
             $normalisedLines = [];
             $subtotalMinor = 0;
             $accountIds = [];
