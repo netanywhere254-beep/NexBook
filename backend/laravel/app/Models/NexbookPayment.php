@@ -10,6 +10,8 @@ class NexbookPayment extends Model
 {
     protected $table = 'nexbook_payments';
 
+    protected $hidden = ['idempotency_key', 'request_hash'];
+
     protected $fillable = [
         'organization_id', 'received_by', 'journal_entry_id', 'receipt_number',
         'status', 'payment_date', 'currency', 'method', 'reference',
