@@ -8,6 +8,11 @@ use Illuminate\Http\Request;
 
 class NexbookResumeController extends Controller
 {
+    public function editor(): \\Illuminate\\View\\View
+    {
+        return view('nexbook.resume-studio');
+    }
+
     public function index(Request $request): JsonResponse
     {
         $organization = $request->attributes->get('activeOrganization');
