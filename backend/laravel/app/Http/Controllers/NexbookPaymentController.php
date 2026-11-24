@@ -50,6 +50,7 @@ class NexbookPaymentController extends Controller
             'deposit_account_id' => ['required', 'integer', 'min:1', 'different:receivable_account_id'],
             'receivable_account_id' => ['required', 'integer', 'min:1'],
             'payment_date' => ['required', 'date_format:Y-m-d'],
+            'idempotency_key' => ['required', 'uuid'],
             'currency' => ['required', 'string', 'size:3', 'regex:/^[A-Za-z]{3}$/'],
             'method' => ['required', 'in:cash,bank_transfer,mobile_money,card,cheque,other'],
             'amount' => ['required', 'string', 'regex:/^(?:0|[1-9][0-9]{0,11})(?:\.[0-9]{1,2})?$/'],
@@ -70,6 +71,7 @@ class NexbookPaymentController extends Controller
             allocations: $data['allocations'],
             reference: $data['reference'] ?? null,
             actorUserId: (int) $request->user()->id,
+            idempotencyKey: $data['idempotency_key'],
         );
 
         return response()->json(['data' => $payment], 201);
