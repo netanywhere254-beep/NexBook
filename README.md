@@ -18,7 +18,7 @@ NexBook is being separated from the Nexcorp monorepo so it can be developed, dep
 - Double-entry journal posting with balanced debit/credit validation.
 - Invoice drafts and issuance, Receipt Studio payment capture, idempotent receipt posting, payment allocation, credit notes and refunds.
 - Tenant-scoped invoice and receipt exports in CSV and native `.xlsx`, alongside print-to-PDF layouts.
-- Read-only trial balance, income statement and balance sheet reports generated from posted journals, with tenant-scoped CSV and native `.xlsx` exports plus a responsive Reports Studio (print-to-PDF supported by the browser).
+- Read-only trial balance, income statement and balance sheet reports generated from posted journals, with tenant-scoped CSV and native `.xlsx` exports, balance-sheet reconciliation checks and a responsive Reports Studio (print-to-PDF supported by the browser).
 - Customer statements and receivables ageing.
 - CSV exports for invoices, receipts, credit notes, refunds and reports.
 - Spreadsheet formula-injection protection in text export fields.
