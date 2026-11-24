@@ -41,11 +41,11 @@ class NexbookInvoiceService
                 }
             }
             $lines = array_values($lines);
-            $usesTaxStudio = collect($lines)->contains(fn ($line) => !empty($line['tax_code']));
+            $usesTaxStudio = collect($lines)->contains(fn ($line) => isset($line['tax_code']) && trim((string) $line['tax_code']) !== '');
             if ($usesTaxStudio && $taxRate !== 0) {
                 throw ValidationException::withMessages(['tax_rate_basis_points' => 'Choose Tax Studio rules or a legacy manual percentage, never both.']);
             }
-            if ($usesTaxStudio && collect($lines)->contains(fn ($line) => empty($line['tax_code']))) {
+            if ($usesTaxStudio && collect($lines)->contains(fn ($line) => !isset($line['tax_code']) || trim((string) $line['tax_code']) === '')) {
                 throw ValidationException::withMessages(['lines' => 'Every invoice line must have a tax code when Tax Studio calculation is selected.']);
             }
             $customerName = trim((string) ($data['customer_name'] ?? ''));
