@@ -9,6 +9,7 @@ use App\Http\Controllers\NexbookExportController;
 use App\Http\Controllers\NexbookInvoiceController;
 use App\Http\Controllers\NexbookPaymentRefundController;
 use App\Http\Controllers\NexbookReceivablesAgingController;
+use App\Http\Controllers\NexbookTaxController;
 use App\Http\Controllers\OrganizationContextController;
 use App\Http\Controllers\PasswordRecoveryController;
 use App\Http\Controllers\SessionController;
@@ -53,6 +54,10 @@ Route::middleware(['auth', 'verified', 'organization.active'])->prefix('nexbook'
     Route::post('/invoices', [NexbookInvoiceController::class, 'store'])->middleware('throttle:20,1');
     Route::get('/invoices/{invoice}', [NexbookInvoiceController::class, 'show'])->whereNumber('invoice')->middleware('throttle:60,1');
     Route::post('/invoices/{invoice}/issue', [NexbookInvoiceController::class, 'issue'])->whereNumber('invoice')->middleware('throttle:10,1');
+
+    Route::get('/tax/profile', [NexbookTaxController::class, 'profile'])->middleware('throttle:30,1');
+    Route::put('/tax/profile', [NexbookTaxController::class, 'updateProfile'])->middleware('throttle:10,1');
+    Route::post('/tax/calculate', [NexbookTaxController::class, 'calculate'])->middleware('throttle:30,1');
 
     Route::get('/writer', [NexbookDocumentController::class, 'editor'])->middleware('throttle:60,1');
     Route::get('/documents', [NexbookDocumentController::class, 'index'])->middleware('throttle:60,1');
