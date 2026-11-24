@@ -194,8 +194,8 @@ class NexbookTaxTest extends TestCase
                 'is_compound' => false,
                 'effective_from' => $from,
                 'rule_version' => 1,
-                'legal_reference' => 'Synthetic source reference',
-                'source_url' => 'https://example.test/tax-source',
+                'legal_reference' => 'Updated synthetic source',
+                'source_url' => 'https://example.test/tax-source-v2',
                 'status' => $status,
             ]);
         }
