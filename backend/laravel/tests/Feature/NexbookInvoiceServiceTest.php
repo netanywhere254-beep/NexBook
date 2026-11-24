@@ -259,15 +259,15 @@ class NexbookInvoiceServiceTest extends TestCase
     public function test_invoice_draft_uses_tax_studio_and_snapshots_the_effective_rule(): void
     {
         [$organization, $receivable, $revenue, $taxPayable] = $this->accounts();
-        $jurisdiction = \App\Models\\NexbookTaxJurisdiction::create([
+        $jurisdiction = \App\Models\NexbookTaxJurisdiction::create([
             'country_code' => 'KE', 'subdivision_code' => '', 'name' => 'Test jurisdiction',
             'currency' => 'KES', 'is_active' => true,
         ]);
-        \App\Models\\NexbookOrganizationTaxProfile::create([
+        \App\Models\NexbookOrganizationTaxProfile::create([
             'organization_id' => $organization->id, 'jurisdiction_id' => $jurisdiction->id,
             'taxpayer_type' => 'business',
         ]);
-        $rule = \App\Models\\NexbookTaxRule::create([
+        $rule = \App\Models\NexbookTaxRule::create([
             'jurisdiction_id' => $jurisdiction->id, 'tax_code' => 'TEST16', 'name' => 'Test standard tax',
             'rate_basis_points' => 1600, 'is_inclusive' => false, 'is_compound' => false,
             'effective_from' => '2026-01-01', 'effective_to' => null, 'rule_version' => 3,
@@ -303,11 +303,11 @@ class NexbookInvoiceServiceTest extends TestCase
     public function test_tax_studio_invoice_rejects_missing_rule_instead_of_falling_back_to_manual_zero(): void
     {
         [$organization, , $revenue] = $this->accounts();
-        $jurisdiction = \App\Models\\NexbookTaxJurisdiction::create([
+        $jurisdiction = \App\Models\NexbookTaxJurisdiction::create([
             'country_code' => 'KE', 'subdivision_code' => '', 'name' => 'Test jurisdiction',
             'currency' => 'KES', 'is_active' => true,
         ]);
-        \App\Models\\NexbookOrganizationTaxProfile::create([
+        \App\Models\NexbookOrganizationTaxProfile::create([
             'organization_id' => $organization->id, 'jurisdiction_id' => $jurisdiction->id,
             'taxpayer_type' => 'business',
         ]);
