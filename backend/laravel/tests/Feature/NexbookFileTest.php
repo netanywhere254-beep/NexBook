@@ -1,0 +1,77 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Organization;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Tests\TestCase;
+
+class NexbookFileTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_member_can_upload_download_and_delete_a_private_file(): void
+    {
+        Storage::fake('local');
+        [$user, $organization] = $this->workspace();
+
+        $created = $this->actingAs($user)->withSession(['active_organization_id' => $organization->id])
+            ->postJson('/nexbook/files', [
+                'file' => UploadedFile::fake()->createWithContent('meeting-notes.txt', 'Private meeting notes'),
+            ])->assertCreated();
+
+        $id = $created->json('data.id');
+        $this->get("/nexbook/files/{$id}/download")->assertOk()->assertSeeText('Private meeting notes');
+        $this->deleteJson("/nexbook/files/{$id}")->assertNoContent();
+        $this->getJson('/nexbook/files')->assertOk()->assertJsonCount(0, 'data');
+    }
+
+    public function test_file_download_is_not_accessible_from_another_organization(): void
+    {
+        Storage::fake('local');
+        [$owner, $organization] = $this->workspace('File Owner');
+        $created = $this->actingAs($owner)->withSession(['active_organization_id' => $organization->id])
+            ->postJson('/nexbook/files', [
+                'file' => UploadedFile::fake()->createWithContent('private.txt', 'Secret content'),
+            ])->assertCreated();
+
+        $id = $created->json('data.id');
+        [$otherUser, $otherOrganization] = $this->workspace('Other File Workspace');
+
+        $this->actingAs($otherUser)->withSession(['active_organization_id' => $otherOrganization->id])
+            ->get("/nexbook/files/{$id}/download")
+            ->assertNotFound();
+    }
+
+    private function workspace(string $name = 'Primary Workspace'): array
+    {
+        static $sequence = 0;
+        $sequence++;
+
+        $user = User::create([
+            'name' => 'File User',
+            'email' => "file{$sequence}@example.test",
+            'password' => 'password',
+            'status' => 'active',
+        ]);
+        $user->forceFill(['email_verified_at' => now()])->save();
+
+        $organization = Organization::create([
+            'name' => $name,
+            'slug' => 'file-workspace-' . $sequence,
+            'type' => 'business',
+            'status' => 'active',
+        ]);
+
+        $user->organizations()->attach($organization->id, [
+            'role' => 'owner',
+            'status' => 'active',
+            'joined_at' => now(),
+        ]);
+
+        return [$user, $organization];
+    }
+}
