@@ -74,7 +74,7 @@ class NexbookPaymentController extends Controller
             idempotencyKey: $data['idempotency_key'],
         );
 
-        return response()->json(['data' => $payment], 201);
+        return response()->json(['data' => $payment], $payment->wasRecentlyCreated ? 201 : 200);
     }
 
     public function print(Request $request, int $payment): View
