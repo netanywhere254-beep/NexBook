@@ -31,6 +31,7 @@ class NexbookInvoiceController extends Controller
     public function accountOptions(Request $request): JsonResponse
     {
         $organization = $request->attributes->get('activeOrganization');
+        Gate::forUser($request->user())->authorize('view', $organization);
         $accounts = NexispAccount::query()
             ->where('organization_id', $organization->id)
             ->where('is_active', true)
@@ -44,6 +45,7 @@ class NexbookInvoiceController extends Controller
     public function index(Request $request): JsonResponse
     {
         $organization = $request->attributes->get('activeOrganization');
+        Gate::forUser($request->user())->authorize('view', $organization);
         $query = NexbookInvoice::query()
             ->where('organization_id', $organization->id)
             ->with('lines')
@@ -70,6 +72,7 @@ class NexbookInvoiceController extends Controller
     public function show(Request $request, int $invoice): JsonResponse
     {
         $organization = $request->attributes->get('activeOrganization');
+        Gate::forUser($request->user())->authorize('view', $organization);
         $record = NexbookInvoice::query()
             ->where('organization_id', $organization->id)
             ->with(['lines.revenueAccount', 'journalEntry.lines.account'])
@@ -81,6 +84,7 @@ class NexbookInvoiceController extends Controller
     public function store(Request $request, NexbookInvoiceService $service): JsonResponse
     {
         $organization = $request->attributes->get('activeOrganization');
+        Gate::forUser($request->user())->authorize('update', $organization);
         $data = $request->validate([
             'customer_name' => ['required', 'string', 'min:1', 'max:160'],
             'customer_email' => ['nullable', 'email', 'max:255'],
@@ -105,6 +109,7 @@ class NexbookInvoiceController extends Controller
     public function issue(Request $request, int $invoice, NexbookInvoiceService $service): JsonResponse
     {
         $organization = $request->attributes->get('activeOrganization');
+        Gate::forUser($request->user())->authorize('update', $organization);
         $data = $request->validate([
             'receivable_account_id' => ['required', 'integer', 'min:1'],
             'tax_payable_account_id' => ['nullable', 'integer', 'min:1'],
