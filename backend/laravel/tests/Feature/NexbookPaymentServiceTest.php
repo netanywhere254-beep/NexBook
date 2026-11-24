@@ -189,7 +189,9 @@ class NexbookPaymentServiceTest extends TestCase
             ->postJson('/nexbook/payments', $payload)
             ->assertCreated()
             ->assertJsonPath('data.status', 'posted')
-            ->assertJsonPath('data.amount', '75.00');
+            ->assertJsonPath('data.amount', '75.00')
+            ->assertJsonMissingPath('data.idempotency_key')
+            ->assertJsonMissingPath('data.request_hash');
 
         $receipt = NexbookPayment::query()->where('organization_id', $organization->id)->firstOrFail();
         $this->postJson('/nexbook/payments', $payload)
