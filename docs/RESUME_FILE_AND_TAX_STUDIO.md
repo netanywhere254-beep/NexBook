@@ -63,7 +63,7 @@ Example calculation payload:
 - Filing calendars, return preparation, reconciliation to ledger, tax liability accounts, payment tracking and export-ready schedules.
 - Country and subdivision packs with official authority references, effective dates, tests and release notes.
 - Human-reviewed rule publishing with maker/checker approval, immutable versions, change logs and rollback.
-- Store the rule version and calculation snapshot on every posted invoice/return so later rate changes never rewrite history.
+- Store the rule version and calculation snapshot on every invoice draft before issue, and retain it when posted, so later rate changes never rewrite history.
 
 ### Governance and safety
 
@@ -71,7 +71,7 @@ No tax rate or filing rule is assumed from a user's IP address. A jurisdiction a
 
 ### Important current limitation
 
-This foundation currently calculates simple single-rule percentage taxes only. It does not yet handle compound taxes, tiered/progressive income tax, thresholds, exemptions, withholding, payroll, filing returns or tax-authority submission. These require jurisdiction-specific rule packs and dedicated tested engines before being enabled.
+This foundation currently calculates simple single-rule percentage taxes only. Invoice drafts can select published Tax Studio tax codes by line, resolve the rule effective on the invoice date, and snapshot the jurisdiction, rule ID/version, rate, inclusive treatment, legal reference and source URL. Inclusive and exclusive single-rule calculations are supported. Compound taxes, tiered/progressive income tax, thresholds, exemptions, withholding, payroll, filing returns and tax-authority submission remain unsupported and require jurisdiction-specific rule packs and dedicated tested engines before being enabled.
 
 ## Implementation status — 24 November 2026
 
@@ -84,7 +84,7 @@ This foundation currently calculates simple single-rule percentage taxes only. I
 - Central Workspace: `/nexbook` is the authenticated, organisation-scoped entry point linking the available productivity and finance modules.
 - Tax Studio: `/nexbook/tax-studio` provides jurisdiction profile setup, date-aware published tax-code lookup and a line-item calculator. Supporting endpoints are `/nexbook/tax/jurisdictions` and `/nexbook/tax/rules`. The jurisdiction catalogue and tax rules must be provisioned and approved before calculations can run.
 
-- Invoice Studio: `/nexbook/invoice-studio` supports invoice draft creation, search/filter, detail review and issue actions that post to the accounting journal. Revenue and receivable/tax-payable account choices are restricted to active accounts belonging to the current organisation. Invoice tax is currently a simple configured percentage; it is not yet automatically driven by Tax Studio rule selection.
+- Invoice Studio: `/nexbook/invoice-studio` supports invoice draft creation, search/filter, detail review and issue actions that post to the accounting journal. Revenue and receivable/tax-payable account choices are restricted to active accounts belonging to the current organisation. Invoice drafts support per-line published Tax Studio tax-code selection. The server resolves effective-dated rules, calculates inclusive/exclusive single-rule tax, and snapshots the exact rule metadata on each invoice line and the invoice record. The legacy manual percentage remains available only when no Tax Studio code is selected; the two modes cannot be combined. Compound and other advanced tax treatments remain unsupported.
 
 - Chart of Accounts: the ISP-oriented default chart can be installed idempotently by an organisation owner or administrator from Invoice Studio. The chart includes cash/mobile money, bank, receivables, equipment, tax payable, equity, subscription/installation revenue and operating expense accounts. Custom existing accounts are not overwritten.
 
