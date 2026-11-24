@@ -202,6 +202,35 @@ class NexbookTaxTest extends TestCase
             ->assertJsonMissingPath('data.taxpayer_identifier');
     }
 
+    public function test_updating_tax_profile_without_identifier_preserves_existing_encrypted_identifier(): void
+    {
+        [$user, $organization] = $this->workspace();
+        $jurisdiction = NexbookTaxJurisdiction::create([
+            'country_code' => 'KE',
+            'subdivision_code' => '',
+            'name' => 'Kenya Test',
+            'currency' => 'KES',
+            'is_active' => true,
+        ]);
+        NexbookOrganizationTaxProfile::create([
+            'organization_id' => $organization->id,
+            'jurisdiction_id' => $jurisdiction->id,
+            'taxpayer_type' => 'business',
+            'taxpayer_identifier' => 'PRIVATE-TAX-ID-456',
+        ]);
+
+        $this->actingAs($user)->withSession(['active_organization_id' => $organization->id])
+            ->putJson('/nexbook/tax/profile', [
+                'jurisdiction_id' => $jurisdiction->id,
+                'taxpayer_type' => 'business',
+            ])->assertOk();
+
+        $this->assertSame(
+            'PRIVATE-TAX-ID-456',
+            NexbookOrganizationTaxProfile::query()->where('organization_id', $organization->id)->first()->taxpayer_identifier
+        );
+    }
+
     private function workspace(string $name = 'Primary Workspace'): array
     {
         static $sequence = 0;
