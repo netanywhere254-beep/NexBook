@@ -24,6 +24,7 @@ class NexbookFileTest extends TestCase
             ])->assertCreated();
 
         $id = $created->json('data.id');
+        $this->get('/nexbook/file-studio')->assertOk()->assertSee('Text editing is available');
         $this->get("/nexbook/files/{$id}/download")->assertOk()->assertHeader('x-content-type-options', 'nosniff');
 
         $opened = $this->getJson("/nexbook/files/{$id}/text")
