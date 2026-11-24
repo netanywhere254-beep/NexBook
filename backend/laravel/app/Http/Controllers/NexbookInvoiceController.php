@@ -82,6 +82,21 @@ class NexbookInvoiceController extends Controller
         return response()->json(['data' => $record]);
     }
 
+    public function print(Request $request, int $invoice): \\Illuminate\\View\\View
+    {
+        $organization = $request->attributes->get('activeOrganization');
+        Gate::forUser($request->user())->authorize('view', $organization);
+        $record = NexbookInvoice::query()
+            ->where('organization_id', $organization->id)
+            ->with(['lines.revenueAccount', 'journalEntry.lines.account'])
+            ->findOrFail($invoice);
+
+        return view('nexbook.invoice-print', [
+            'invoice' => $record,
+            'organization' => $organization,
+        ]);
+    }
+
     public function store(Request $request, NexbookInvoiceService $service): JsonResponse
     {
         $organization = $request->attributes->get('activeOrganization');
