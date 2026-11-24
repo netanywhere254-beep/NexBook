@@ -27,7 +27,7 @@
 <div class="field full"><label for="skills">Skills (separate with commas)</label><input id="skills" placeholder="Leadership, Excel, Networking, Customer service"></div>
 <div class="field full"><label for="certifications">Certifications (one per line)</label><textarea id="certifications" placeholder="Certification — Issuer — Year"></textarea></div>
 </div>
-<div class="actions"><button class="primary" id="save">Save resume</button><button class="secondary" id="print">Print / Save PDF</button><button class="secondary" id="delete" disabled>Delete</button></div>
+<div class="actions"><button class="primary" id="save">Save resume</button><button class="secondary" id="print">Print / Save PDF</button><button class="secondary" id="downloadDocx">Download DOCX</button><button class="secondary" id="delete" disabled>Delete</button></div>
 <div class="muted" style="margin-top:12px">Tip: choose “Print / Save PDF” and select “Save as PDF” in your browser. DOCX export and guided CV import are planned next.</div>
 </section>
 <div class="preview-wrap"><article class="preview template-professional" id="preview"><h2 class="cv-name" id="pName">Your Name</h2><div class="cv-contact" id="pContact">Email · Phone · Location</div><section class="cv-section"><h3>Profile</h3><p id="pSummary">Your professional summary will appear here.</p></section><section class="cv-section"><h3>Experience</h3><p id="pExperience">Your work experience will appear here.</p></section><section class="cv-section"><h3>Education</h3><p id="pEducation">Your education will appear here.</p></section><section class="cv-section"><h3>Skills</h3><div id="pSkills"></div></section><section class="cv-section"><h3>Certifications</h3><p id="pCertifications"></p></section></article></div>
@@ -60,6 +60,7 @@ $('newResume').addEventListener('click',()=>{currentId=null;fields.forEach(id=>$
 $('save').addEventListener('click',async()=>{try{$('saveState').textContent='Saving…';const data=payload();const result=currentId?await api('/nexbook/resumes/'+currentId,{method:'PUT',body:JSON.stringify(data)}):await api('/nexbook/resumes',{method:'POST',body:JSON.stringify(data)});fill(result.data);$('saveState').textContent='Saved successfully';}catch(e){$('saveState').textContent='Not saved';alert(e.message);}});
 $('delete').addEventListener('click',async()=>{if(!currentId||!confirm('Move this resume to deleted items?'))return;try{await api('/nexbook/resumes/'+currentId,{method:'DELETE'});currentId=null;$('newResume').click();await list();}catch(e){alert(e.message);}});
 $('print').addEventListener('click',()=>window.print());
+$('downloadDocx').addEventListener('click',()=>{if(dirty){$('saveState').textContent='Save your resume before downloading DOCX.';return;}if(!currentId){$('saveState').textContent='Save your resume before downloading DOCX.';return;}window.location.href='/nexbook/resumes/'+currentId+'/export';});
 render();list();
 })();
 </script></body></html>
