@@ -119,6 +119,63 @@ class NexbookTaxTest extends TestCase
             ->assertJsonPath('data', null);
     }
 
+    public function test_tax_studio_page_and_jurisdiction_lookup_are_available_to_verified_tenant(): void
+    {
+        [$user, $organization] = $this->workspace();
+        NexbookTaxJurisdiction::create([
+            'country_code' => 'KE',
+            'subdivision_code' => '',
+            'name' => 'Kenya Test',
+            'currency' => 'KES',
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($user)->withSession(['active_organization_id' => $organization->id])
+            ->get('/nexbook/tax-studio')
+            ->assertOk()
+            ->assertSee('Tax settings &amp; calculator', false);
+
+        $this->getJson('/nexbook/tax/jurisdictions')
+            ->assertOk()
+            ->assertJsonPath('data.0.country_code', 'KE');
+    }
+
+    public function test_tax_rule_lookup_only_returns_published_effective_rules_for_profile_jurisdiction(): void
+    {
+        [$user, $organization] = $this->workspace();
+        $jurisdiction = NexbookTaxJurisdiction::create([
+            'country_code' => 'KE',
+            'subdivision_code' => '',
+            'name' => 'Kenya Test',
+            'currency' => 'KES',
+            'is_active' => true,
+        ]);
+        NexbookOrganizationTaxProfile::create([
+            'organization_id' => $organization->id,
+            'jurisdiction_id' => $jurisdiction->id,
+            'taxpayer_type' => 'business',
+        ]);
+        foreach ([['LIVE', 'published', '2026-01-01'], ['DRAFT', 'draft', '2026-01-01'], ['FUTURE', 'published', '2027-01-01']] as [$code, $status, $from]) {
+            NexbookTaxRule::create([
+                'jurisdiction_id' => $jurisdiction->id,
+                'tax_code' => $code,
+                'name' => $code,
+                'rate_basis_points' => 500,
+                'is_inclusive' => false,
+                'is_compound' => false,
+                'effective_from' => $from,
+                'rule_version' => 1,
+                'status' => $status,
+            ]);
+        }
+
+        $this->actingAs($user)->withSession(['active_organization_id' => $organization->id])
+            ->getJson('/nexbook/tax/rules?calculation_date=2026-11-24')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.tax_code', 'LIVE');
+    }
+
     private function workspace(string $name = 'Primary Workspace'): array
     {
         static $sequence = 0;
