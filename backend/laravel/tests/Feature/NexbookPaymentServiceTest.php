@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\NexbookInvoice;
 use App\Models\NexispAccount;
 use App\Models\Organization;
+use App\Models\User;
 use App\Services\Nexisp\NexbookInvoiceService;
 use App\Services\Nexisp\NexbookPaymentService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -131,6 +132,82 @@ class NexbookPaymentServiceTest extends TestCase
             '10.00',
             [['invoice_id' => $invoice->id, 'amount' => '10.00']],
         );
+    }
+
+
+    public function test_receipt_api_requires_admin_role_and_print_is_tenant_scoped(): void
+    {
+        [$organization, $receivable, $revenue, $cash] = $this->accounts();
+        $invoice = app(NexbookInvoiceService::class)->createDraft($organization->id, [
+            'customer_name' => 'Receipt API Customer',
+            'issue_date' => '2026-11-24',
+            'due_date' => '2026-11-24',
+            'lines' => [[
+                'revenue_account_id' => $revenue->id,
+                'description' => 'Connectivity service',
+                'quantity' => '1',
+                'unit_price' => '75.00',
+            ]],
+        ]);
+        $invoice = app(NexbookInvoiceService::class)->issue($organization->id, $invoice->id, $receivable->id);
+
+        $owner = User::create([
+            'name' => 'Receipt Owner', 'email' => 'receipt-owner@example.test',
+            'password' => 'password', 'status' => 'active',
+        ]);
+        $owner->forceFill(['email_verified_at' => now()])->save();
+        $owner->organizations()->attach($organization->id, [
+            'role' => 'owner', 'status' => 'active', 'joined_at' => now(),
+        ]);
+
+        $member = User::create([
+            'name' => 'Receipt Member', 'email' => 'receipt-member@example.test',
+            'password' => 'password', 'status' => 'active',
+        ]);
+        $member->forceFill(['email_verified_at' => now()])->save();
+        $member->organizations()->attach($organization->id, [
+            'role' => 'member', 'status' => 'active', 'joined_at' => now(),
+        ]);
+
+        $payload = [
+            'deposit_account_id' => $cash->id,
+            'receivable_account_id' => $receivable->id,
+            'payment_date' => '2026-11-24',
+            'currency' => 'KES',
+            'method' => 'mobile_money',
+            'amount' => '75.00',
+            'reference' => 'TEST-MPESA-REF',
+            'allocations' => [['invoice_id' => $invoice->id, 'amount' => '75.00']],
+        ];
+
+        $this->actingAs($member)->withSession(['active_organization_id' => $organization->id])
+            ->postJson('/nexbook/payments', $payload)->assertForbidden();
+
+        $this->actingAs($owner)->withSession(['active_organization_id' => $organization->id])
+            ->postJson('/nexbook/payments', $payload)
+            ->assertCreated()
+            ->assertJsonPath('data.status', 'posted')
+            ->assertJsonPath('data.amount', '75.00');
+
+        $receipt = \\App\\Models\\NexbookPayment::query()->where('organization_id', $organization->id)->firstOrFail();
+        $this->get("/nexbook/payments/{$receipt->id}/print")
+            ->assertOk()
+            ->assertSee($receipt->receipt_number)
+            ->assertSee('TEST-MPESA-REF');
+
+        [$foreign] = $this->accounts();
+        $foreignUser = User::create([
+            'name' => 'Foreign Receipt User', 'email' => 'foreign-receipt@example.test',
+            'password' => 'password', 'status' => 'active',
+        ]);
+        $foreignUser->forceFill(['email_verified_at' => now()])->save();
+        $foreignUser->organizations()->attach($foreign->id, [
+            'role' => 'owner', 'status' => 'active', 'joined_at' => now(),
+        ]);
+
+        $this->actingAs($foreignUser)->withSession(['active_organization_id' => $foreign->id])
+            ->get("/nexbook/payments/{$receipt->id}/print")
+            ->assertNotFound();
     }
 
     private function accounts(): array
