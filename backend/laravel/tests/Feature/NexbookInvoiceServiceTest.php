@@ -259,15 +259,15 @@ class NexbookInvoiceServiceTest extends TestCase
     public function test_invoice_draft_uses_tax_studio_and_snapshots_the_effective_rule(): void
     {
         [$organization, $receivable, $revenue, $taxPayable] = $this->accounts();
-        $jurisdiction = \\App\\Models\\NexbookTaxJurisdiction::create([
+        $jurisdiction = \App\Models\\NexbookTaxJurisdiction::create([
             'country_code' => 'KE', 'subdivision_code' => '', 'name' => 'Test jurisdiction',
             'currency' => 'KES', 'is_active' => true,
         ]);
-        \\App\\Models\\NexbookOrganizationTaxProfile::create([
+        \App\Models\\NexbookOrganizationTaxProfile::create([
             'organization_id' => $organization->id, 'jurisdiction_id' => $jurisdiction->id,
             'taxpayer_type' => 'business',
         ]);
-        $rule = \\App\\Models\\NexbookTaxRule::create([
+        $rule = \App\Models\\NexbookTaxRule::create([
             'jurisdiction_id' => $jurisdiction->id, 'tax_code' => 'TEST16', 'name' => 'Test standard tax',
             'rate_basis_points' => 1600, 'is_inclusive' => false, 'is_compound' => false,
             'effective_from' => '2026-01-01', 'effective_to' => null, 'rule_version' => 3,
@@ -303,11 +303,11 @@ class NexbookInvoiceServiceTest extends TestCase
     public function test_tax_studio_invoice_rejects_missing_rule_instead_of_falling_back_to_manual_zero(): void
     {
         [$organization, , $revenue] = $this->accounts();
-        $jurisdiction = \\App\\Models\\NexbookTaxJurisdiction::create([
+        $jurisdiction = \App\Models\\NexbookTaxJurisdiction::create([
             'country_code' => 'KE', 'subdivision_code' => '', 'name' => 'Test jurisdiction',
             'currency' => 'KES', 'is_active' => true,
         ]);
-        \\App\\Models\\NexbookOrganizationTaxProfile::create([
+        \App\Models\\NexbookOrganizationTaxProfile::create([
             'organization_id' => $organization->id, 'jurisdiction_id' => $jurisdiction->id,
             'taxpayer_type' => 'business',
         ]);
@@ -321,6 +321,42 @@ class NexbookInvoiceServiceTest extends TestCase
                 'quantity' => '1', 'unit_price' => '100.00', 'tax_code' => 'UNKNOWN',
             ]],
         ]);
+    }
+
+
+    public function test_invoice_tax_studio_snapshots_inclusive_tax_as_net_revenue_and_tax_liability(): void
+    {
+        [$organization, , $revenue] = $this->accounts();
+        $jurisdiction = \App\Models\NexbookTaxJurisdiction::create([
+            'country_code' => 'KE', 'subdivision_code' => '', 'name' => 'Inclusive test jurisdiction',
+            'currency' => 'KES', 'is_active' => true,
+        ]);
+        \App\Models\NexbookOrganizationTaxProfile::create([
+            'organization_id' => $organization->id, 'jurisdiction_id' => $jurisdiction->id,
+            'taxpayer_type' => 'business',
+        ]);
+        \App\Models\NexbookTaxRule::create([
+            'jurisdiction_id' => $jurisdiction->id, 'tax_code' => 'INCL10', 'name' => 'Inclusive test tax',
+            'rate_basis_points' => 1000, 'is_inclusive' => true, 'is_compound' => false,
+            'effective_from' => '2026-01-01', 'rule_version' => 1, 'status' => 'published',
+        ]);
+
+        $draft = app(NexbookInvoiceService::class)->createDraft($organization->id, [
+            'customer_name' => 'Inclusive Tax Customer', 'issue_date' => '2026-11-24',
+            'due_date' => '2026-11-24',
+            'lines' => [[
+                'revenue_account_id' => $revenue->id, 'description' => 'Tax-inclusive service',
+                'quantity' => '1', 'unit_price' => '110.00', 'tax_code' => 'INCL10',
+            ]],
+        ]);
+
+        $line = $draft->lines->first();
+        $this->assertSame('100.00', $draft->subtotal);
+        $this->assertSame('10.00', $draft->tax_total);
+        $this->assertSame('110.00', $draft->total);
+        $this->assertSame('100.00', $line->line_total);
+        $this->assertSame('110.00', $line->gross_total);
+        $this->assertTrue($line->tax_inclusive);
     }
 
     private function accounts(): array
