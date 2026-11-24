@@ -9,6 +9,7 @@ use App\Http\Controllers\NexbookExportController;
 use App\Http\Controllers\NexbookInvoiceController;
 use App\Http\Controllers\NexbookPaymentRefundController;
 use App\Http\Controllers\NexbookReceivablesAgingController;
+use App\Http\Controllers\NexbookResumeController;
 use App\Http\Controllers\NexbookTaxController;
 use App\Http\Controllers\OrganizationContextController;
 use App\Http\Controllers\PasswordRecoveryController;
@@ -54,6 +55,12 @@ Route::middleware(['auth', 'verified', 'organization.active'])->prefix('nexbook'
     Route::post('/invoices', [NexbookInvoiceController::class, 'store'])->middleware('throttle:20,1');
     Route::get('/invoices/{invoice}', [NexbookInvoiceController::class, 'show'])->whereNumber('invoice')->middleware('throttle:60,1');
     Route::post('/invoices/{invoice}/issue', [NexbookInvoiceController::class, 'issue'])->whereNumber('invoice')->middleware('throttle:10,1');
+
+    Route::get('/resumes', [NexbookResumeController::class, 'index'])->middleware('throttle:40,1');
+    Route::post('/resumes', [NexbookResumeController::class, 'store'])->middleware('throttle:15,1');
+    Route::get('/resumes/{resume}', [NexbookResumeController::class, 'show'])->whereNumber('resume')->middleware('throttle:40,1');
+    Route::put('/resumes/{resume}', [NexbookResumeController::class, 'update'])->whereNumber('resume')->middleware('throttle:20,1');
+    Route::delete('/resumes/{resume}', [NexbookResumeController::class, 'destroy'])->whereNumber('resume')->middleware('throttle:10,1');
 
     Route::get('/tax/profile', [NexbookTaxController::class, 'profile'])->middleware('throttle:30,1');
     Route::put('/tax/profile', [NexbookTaxController::class, 'updateProfile'])->middleware('throttle:10,1');
