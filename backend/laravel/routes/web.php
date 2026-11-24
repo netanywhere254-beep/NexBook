@@ -47,7 +47,7 @@ Route::prefix('auth')->group(function (): void {
 
 // All financial endpoints require a verified user and server-validated active tenant.
 Route::middleware(['auth', 'verified', 'organization.active'])->prefix('nexbook')->group(function (): void {
-    Route::get('/customer-statement', [NexbookCustomerStatementController::class, 'show'])->middleware('throttle:30,1');
+    Route::get('/invoices', [NexbookInvoiceController::class, 'index'])->middleware('throttle:60,1');\n    Route::post('/invoices', [NexbookInvoiceController::class, 'store'])->middleware('throttle:20,1');\n    Route::get('/invoices/{invoice}', [NexbookInvoiceController::class, 'show'])->whereNumber('invoice')->middleware('throttle:60,1');\n    Route::post('/invoices/{invoice}/issue', [NexbookInvoiceController::class, 'issue'])->whereNumber('invoice')->middleware('throttle:10,1');\n\n    Route::get('/customer-statement', [NexbookCustomerStatementController::class, 'show'])->middleware('throttle:30,1');
     Route::get('/receivables-ageing', [NexbookReceivablesAgingController::class, 'show'])->middleware('throttle:30,1');
     Route::post('/credit-notes', [NexbookCreditNoteController::class, 'store'])->middleware('throttle:20,1');
     Route::post('/payment-refunds', [NexbookPaymentRefundController::class, 'store'])->middleware('throttle:20,1');
