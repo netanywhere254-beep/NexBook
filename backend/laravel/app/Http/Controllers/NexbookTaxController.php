@@ -47,7 +47,7 @@ class NexbookTaxController extends Controller
                 $query->whereNull('effective_to')->orWhereDate('effective_to', '>=', $date);
             })
             ->orderBy('tax_code')
-            ->get(['id', 'tax_code', 'name', 'rate_basis_points', 'is_inclusive', 'effective_from', 'effective_to', 'rule_version']);
+            ->get(['id', 'tax_code', 'name', 'rate_basis_points', 'is_inclusive', 'is_compound', 'effective_from', 'effective_to', 'rule_version', 'legal_reference', 'source_url']);
 
         return response()->json(['data' => $rules, 'calculation_date' => $date]);
     }
