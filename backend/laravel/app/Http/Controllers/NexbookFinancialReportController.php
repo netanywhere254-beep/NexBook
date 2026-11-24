@@ -110,6 +110,8 @@ class NexbookFinancialReportController extends Controller
             ['Summary', 'Current earnings', ['value' => $report['current_earnings'], 'type' => 'number']],
             ['Summary', 'Total equity', ['value' => $report['total_equity'], 'type' => 'number']],
             ['Summary', 'Liabilities and equity', ['value' => $report['liabilities_and_equity'], 'type' => 'number']],
+            ['Summary', 'Balance check', $report['balance_check']],
+            ['Summary', 'Difference', ['value' => $report['balance_difference'], 'type' => 'number']],
         ];
         foreach ($report['accounts'] as $account) {
             $rows[] = ['Account', $account['code'] . ' ' . $account['name'], ['value' => $account['balance'], 'type' => 'number']];
@@ -180,6 +182,8 @@ class NexbookFinancialReportController extends Controller
             ['SUMMARY', 'Current earnings', $report['current_earnings']],
             ['SUMMARY', 'Total equity', $report['total_equity']],
             ['SUMMARY', 'Liabilities and equity', $report['liabilities_and_equity']],
+            ['SUMMARY', 'Balance check', $report['balance_check']],
+            ['SUMMARY', 'Difference', $report['balance_difference']],
         ];
         foreach ($report['accounts'] as $account) {
             $rows[] = ['ACCOUNT', $csv->safeText($account['code'] . ' ' . $account['name']), $account['balance']];
