@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\NexbookDocument;
 use App\Models\NexbookDocumentRevision;
+use App\Services\Nexisp\NexbookDocxExportService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -121,14 +122,38 @@ class NexbookDocumentController extends Controller
         return response()->json(['data' => $record]);
     }
 
-    public function export(Request $request, int $document): Response
+    public function export(Request $request, int $document, NexbookDocxExportService $docx): Response
     {
         $record = $this->ownedDocument($request, $document);
         $format = $request->query('format', 'txt');
-        abort_unless(in_array($format, ['txt', 'md', 'rtf'], true), 422, 'Supported formats: txt, md, rtf.');
+        abort_unless(in_array($format, ['txt', 'md', 'rtf', 'docx'], true), 422, 'Supported formats: docx, rtf, txt, md.');
 
         $base = str($record->title)->slug()->limit(80, '')->toString() ?: 'nexbook-note';
         $content = (string) $record->content;
+        if ($format === 'docx') {
+            $paragraphs = [];
+            foreach (preg_split('/\\r\\n|\\r|\\n/', $content) ?: [] as $line) {
+                $style = 'Normal';
+                $text = $line;
+                if ($record->format === 'markdown') {
+                    if (preg_match('/^###\\s+(.*)$/', $line, $match)) {
+                        $style = 'Heading3'; $text = $match[1];
+                    } elseif (preg_match('/^##\\s+(.*)$/', $line, $match)) {
+                        $style = 'Heading2'; $text = $match[1];
+                    } elseif (preg_match('/^#\\s+(.*)$/', $line, $match)) {
+                        $style = 'Heading1'; $text = $match[1];
+                    } elseif (str_starts_with($line, '> ')) {
+                        $style = 'Quote'; $text = substr($line, 2);
+                    } elseif (str_starts_with($line, '- ') || str_starts_with($line, '* ')) {
+                        $style = 'ListParagraph'; $text = '• ' . substr($line, 2);
+                    }
+                }
+                $paragraphs[] = ['style' => $style, 'text' => $text];
+            }
+            array_unshift($paragraphs, ['style' => 'Title', 'text' => $record->title]);
+            return $docx->download($base . '.docx', $paragraphs);
+        }
+
         if ($format === 'rtf') {
             $slash = chr(92);
             $escaped = str_replace($slash, $slash . $slash, $content);
