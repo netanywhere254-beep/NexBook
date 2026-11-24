@@ -41,13 +41,17 @@ class NexbookTaxController extends Controller
         $date = $data['calculation_date'] ?? now()->toDateString();
         $rules = \App\Models\NexbookTaxRule::query()
             ->where('jurisdiction_id', $profile->jurisdiction_id)
-            ->where('status', 'published')
+            ->whereIn('status', ['published', 'retired'])
             ->whereDate('effective_from', '<=', $date)
             ->where(function ($query) use ($date): void {
                 $query->whereNull('effective_to')->orWhereDate('effective_to', '>=', $date);
             })
             ->orderBy('tax_code')
-            ->get(['id', 'tax_code', 'name', 'rate_basis_points', 'is_inclusive', 'is_compound', 'effective_from', 'effective_to', 'rule_version', 'legal_reference', 'source_url']);
+            ->orderByDesc('rule_version')
+            ->get(['id', 'tax_code', 'name', 'rate_basis_points', 'is_inclusive', 'is_compound', 'effective_from', 'effective_to', 'rule_version', 'legal_reference', 'source_url'])
+            ->groupBy('tax_code')
+            ->map(fn ($versions) => $versions->first())
+            ->values();
 
         return response()->json(['data' => $rules, 'calculation_date' => $date]);
     }
