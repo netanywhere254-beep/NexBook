@@ -1,14 +1,14 @@
 <?php
 
-namespace App\\Http\\Controllers;
+namespace App\Http\Controllers;
 
-use App\\Models\\NexbookPayment;
-use App\\Services\\Nexisp\\NexbookPaymentService;
-use Illuminate\\Http\\JsonResponse;
-use Illuminate\\Http\\Request;
-use Illuminate\\Support\\Facades\\Gate;
-use Illuminate\\Validation\\ValidationException;
-use Illuminate\\View\\View;
+use App\Models\NexbookPayment;
+use App\Services\Nexisp\NexbookPaymentService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
+use Illuminate\View\View;
 
 class NexbookPaymentController extends Controller
 {
@@ -52,11 +52,11 @@ class NexbookPaymentController extends Controller
             'payment_date' => ['required', 'date_format:Y-m-d'],
             'currency' => ['required', 'string', 'size:3', 'regex:/^[A-Za-z]{3}$/'],
             'method' => ['required', 'in:cash,bank_transfer,mobile_money,card,cheque,other'],
-            'amount' => ['required', 'string', 'regex:/^(?:0|[1-9][0-9]{0,11})(?:\\.[0-9]{1,2})?$/'],
+            'amount' => ['required', 'string', 'regex:/^(?:0|[1-9][0-9]{0,11})(?:\.[0-9]{1,2})?$/'],
             'reference' => ['nullable', 'string', 'max:120'],
             'allocations' => ['required', 'array', 'min:1', 'max:100'],
             'allocations.*.invoice_id' => ['required', 'integer', 'min:1', 'distinct'],
-            'allocations.*.amount' => ['required', 'string', 'regex:/^(?:0|[1-9][0-9]{0,11})(?:\\.[0-9]{1,2})?$/'],
+            'allocations.*.amount' => ['required', 'string', 'regex:/^(?:0|[1-9][0-9]{0,11})(?:\.[0-9]{1,2})?$/'],
         ]);
 
         $payment = $service->receive(
