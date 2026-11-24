@@ -92,6 +92,7 @@ class NexbookPaymentService
                 'method' => $method,
                 'amount' => $this->decimalAmount($amountMinor),
                 'reference' => $reference,
+                'actor_user_id' => $actorUserId,
                 'allocations' => $fingerprintAllocations,
             ], JSON_THROW_ON_ERROR));
 
@@ -258,7 +259,7 @@ class NexbookPaymentService
                 'updated_at' => now(),
             ]);
 
-            return $payment->fresh(['allocations.invoice', 'journalEntry.lines.account']);
+            return $payment->load(['allocations.invoice', 'journalEntry.lines.account']);
         });
     }
 
