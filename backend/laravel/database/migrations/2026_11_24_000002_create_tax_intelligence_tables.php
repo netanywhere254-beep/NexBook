@@ -45,7 +45,7 @@ return new class extends Migration
             $table->foreignId('jurisdiction_id')->constrained('nexbook_tax_jurisdictions')->restrictOnDelete();
             $table->string('taxpayer_type', 40)->default('business');
             $table->string('tax_regime', 80)->nullable();
-            $table->string('taxpayer_identifier', 100)->nullable();
+            $table->text('taxpayer_identifier')->nullable();
             $table->string('filing_frequency', 30)->nullable();
             $table->date('registration_effective_from')->nullable();
             $table->json('settings')->nullable();
