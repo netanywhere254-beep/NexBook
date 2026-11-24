@@ -49,7 +49,19 @@ class NexbookTaxCalculator
                 ]);
             }
 
+            if ($rule->is_compound) {
+                throw ValidationException::withMessages([
+                    "lines.{$index}.tax_code" => 'This tax rule is compound and is not supported by the current calculator. It must not be estimated as a simple tax.',
+                ]);
+            }
+
             $rate = (int) $rule->rate_basis_points;
+            if ($rate < 0 || $rate > 10000) {
+                throw ValidationException::withMessages([
+                    "lines.{$index}.tax_code" => 'The configured tax rate is outside the supported safe calculation range.',
+                ]);
+            }
+
             $taxMinor = $rule->is_inclusive
                 ? $this->roundRatio($amountMinor * $rate, 10000 + $rate)
                 : $this->roundRatio($amountMinor * $rate, 10000);
