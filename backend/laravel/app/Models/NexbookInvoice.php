@@ -11,7 +11,7 @@ class NexbookInvoice extends Model
     protected $table = 'nexbook_invoices';
 
     protected $fillable = [
-        'organization_id', 'created_by', 'customer_user_id', 'subscription_id',
+        'organization_id', 'created_by', 'customer_user_id',
         'journal_entry_id', 'invoice_number', 'status', 'customer_name',
         'customer_email', 'customer_phone', 'issue_date', 'due_date',
         'currency', 'subtotal', 'tax_total', 'total', 'amount_paid',
@@ -46,11 +46,6 @@ class NexbookInvoice extends Model
     public function customer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'customer_user_id');
-    }
-
-    public function subscription(): BelongsTo
-    {
-        return $this->belongsTo(NexispSubscription::class, 'subscription_id');
     }
 
     public function journalEntry(): BelongsTo

@@ -8,4 +8,5 @@
 - Included: Laravel application foundation, organization/session security foundation, NexBook invoices, payments, credit notes, refunds, statements, receivables ageing, CSV export services, ledger posting/reporting services, migrations, seed data and focused feature/unit tests; static browser prototype.
 - Excluded: NexISP network management, subscriber operations, router provisioning, bandwidth plans, Loopza, Trace & Find, Nexora group governance and AI runtime features.
 - Not yet verified in the destination: Composer install, migration execution, PHPUnit run and end-to-end browser/API workflow.
+- A NexISP subscription foreign-key dependency was removed from the extracted invoice schema; invoice source references will be modeled through provider-neutral references.
 - Known follow-up: replace historical NexISP ledger identifiers with NexBook-native names through a backward-safe migration; complete tenant onboarding and full invoice/payment CRUD endpoints; wire the browser UI to authenticated APIs; add PDF/XLSX exports and accounting integrations.

@@ -13,7 +13,6 @@ return new class extends Migration
             $table->foreignId('organization_id')->constrained()->restrictOnDelete();
             $table->foreignId('created_by')->nullable()->constrained('users')->nullOnDelete();
             $table->foreignId('customer_user_id')->nullable()->constrained('users')->nullOnDelete();
-            $table->foreignId('subscription_id')->nullable()->constrained('nexisp_subscriptions')->nullOnDelete();
             $table->foreignId('journal_entry_id')->nullable()->unique()
                 ->constrained('nexisp_journal_entries')->restrictOnDelete();
             $table->string('invoice_number', 64);
