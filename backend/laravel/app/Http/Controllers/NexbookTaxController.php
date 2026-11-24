@@ -10,7 +10,7 @@ use Illuminate\Http\Request;
 
 class NexbookTaxController extends Controller
 {
-    public function editor(): \\Illuminate\\View\\View
+    public function editor(): \Illuminate\View\View
     {
         return view('nexbook.tax-studio');
     }
