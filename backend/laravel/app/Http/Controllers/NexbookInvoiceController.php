@@ -10,6 +10,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
+use Illuminate\View\View;
 
 class NexbookInvoiceController extends Controller
 {
@@ -82,7 +83,7 @@ class NexbookInvoiceController extends Controller
         return response()->json(['data' => $record]);
     }
 
-    public function print(Request $request, int $invoice): \\Illuminate\\View\\View
+    public function print(Request $request, int $invoice): View
     {
         $organization = $request->attributes->get('activeOrganization');
         Gate::forUser($request->user())->authorize('view', $organization);
