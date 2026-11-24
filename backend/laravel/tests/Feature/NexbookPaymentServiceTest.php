@@ -107,6 +107,18 @@ class NexbookPaymentServiceTest extends TestCase
     public function test_receipt_cannot_debit_and_credit_the_same_ledger_account(): void
     {
         [$organization, $receivable, $revenue, $cash] = $this->accounts();
+        $invoice = app(NexbookInvoiceService::class)->createDraft($organization->id, [
+            'customer_name' => 'Same account test',
+            'issue_date' => '2026-11-24',
+            'due_date' => '2026-11-24',
+            'lines' => [[
+                'revenue_account_id' => $revenue->id,
+                'description' => 'Test service',
+                'quantity' => '1',
+                'unit_price' => '10.00',
+            ]],
+        ]);
+        $invoice = app(NexbookInvoiceService::class)->issue($organization->id, $invoice->id, $receivable->id);
 
         $this->expectException(ValidationException::class);
         app(NexbookPaymentService::class)->receive(
@@ -117,7 +129,7 @@ class NexbookPaymentServiceTest extends TestCase
             'KES',
             'cash',
             '10.00',
-            [['invoice_id' => 1, 'amount' => '10.00']],
+            [['invoice_id' => $invoice->id, 'amount' => '10.00']],
         );
     }
 
