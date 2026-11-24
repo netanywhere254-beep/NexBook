@@ -316,6 +316,21 @@ class NexbookTaxTest extends TestCase
 
         $rule->refresh();
         $this->assertSame(1000, $rule->rate_basis_points);
+
+        $rule->update(['status' => 'retired']);
+        $this->assertSame('retired', $rule->fresh()->status);
+        try {
+            $rule->update(['rate_basis_points' => 3000]);
+            $this->fail('A retired published version must remain immutable.');
+        } catch (\LogicException $exception) {
+            $this->assertStringContainsString('immutable', $exception->getMessage());
+        }
+        try {
+            $rule->delete();
+            $this->fail('A retired published version must remain in the audit history.');
+        } catch (\LogicException $exception) {
+            $this->assertStringContainsString('cannot be deleted', $exception->getMessage());
+        }
     }
 
     private function workspace(string $name = 'Primary Workspace'): array
