@@ -14,6 +14,8 @@ class NexbookOrganizationTaxProfile extends Model
         'taxpayer_identifier', 'filing_frequency', 'registration_effective_from', 'settings',
     ];
 
+    protected $hidden = ['taxpayer_identifier'];
+
     protected function casts(): array
     {
         return ['registration_effective_from' => 'date', 'settings' => 'array'];
