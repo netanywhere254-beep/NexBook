@@ -203,6 +203,58 @@ class NexbookInvoiceServiceTest extends TestCase
         ]);
     }
 
+    public function test_non_admin_member_cannot_create_or_issue_invoices(): void
+    {
+        [$organization, $receivable, $revenue] = $this->accounts();
+        $draft = app(NexbookInvoiceService::class)->createDraft($organization->id, [
+            'customer_name' => 'Permission Test Customer',
+            'issue_date' => '2026-11-24',
+            'due_date' => '2026-11-24',
+            'lines' => [[
+                'revenue_account_id' => $revenue->id,
+                'description' => 'Monthly service',
+                'quantity' => '1',
+                'unit_price' => '100.00',
+            ]],
+        ]);
+
+        $member = User::create([
+            'name' => 'Invoice Member',
+            'email' => 'invoice-member-permissions@example.test',
+            'password' => 'password',
+            'status' => 'active',
+        ]);
+        $member->forceFill(['email_verified_at' => now()])->save();
+        $member->organizations()->attach($organization->id, [
+            'role' => 'member',
+            'status' => 'active',
+            'joined_at' => now(),
+        ]);
+
+        $this->actingAs($member)->withSession(['active_organization_id' => $organization->id])
+            ->postJson('/nexbook/invoices', [
+                'customer_name' => 'Attempted Customer',
+                'issue_date' => '2026-11-24',
+                'due_date' => '2026-11-24',
+                'lines' => [[
+                    'revenue_account_id' => $revenue->id,
+                    'description' => 'Attempted service',
+                    'quantity' => '1',
+                    'unit_price' => '50.00',
+                ]],
+            ])->assertForbidden();
+
+        $this->postJson("/nexbook/invoices/{$draft->id}/issue", [
+            'receivable_account_id' => $receivable->id,
+        ])->assertForbidden();
+
+        $this->assertDatabaseHas('nexbook_invoices', [
+            'id' => $draft->id,
+            'status' => 'draft',
+            'journal_entry_id' => null,
+        ]);
+    }
+
     private function accounts(): array
     {
         $organization = Organization::create([
