@@ -172,6 +172,18 @@ class NexbookInvoiceServiceTest extends TestCase
             ->assertOk()
             ->assertJsonFragment(['id' => $revenue->id, 'code' => '4100', 'name' => 'Internet Revenue', 'type' => 'revenue'])
             ->assertJsonMissing(['id' => $foreignRevenue->id]);
+
+        $invoiceExport = $this->get('/nexbook/exports/invoices.xlsx?from=2026-11-24&to=2026-11-24')
+            ->assertOk()
+            ->assertHeader('content-type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        $archive = new \\ZipArchive();
+        $exportPath = $invoiceExport->baseResponse->getFile()->getPathname();
+        $this->assertSame(true, $archive->open($exportPath));
+        $worksheet = $archive->getFromName('xl/worksheets/sheet1.xml');
+        $this->assertStringContainsString('Printable Customer', $worksheet);
+        $this->assertStringNotContainsString('Foreign Printable Customer', $worksheet);
+        $archive->close();
+        @unlink($exportPath);
     }
 
     public function test_only_owner_or_admin_can_initialize_the_default_chart_of_accounts(): void
