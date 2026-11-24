@@ -345,6 +345,12 @@ class NexbookTaxTest extends TestCase
 
         $rule->refresh();
         $this->assertSame(1000, $rule->rate_basis_points);
+        try {
+            $rule->update(['status' => 'retired']);
+            $this->fail('A published rule cannot be retired before a successor is published.');
+        } catch (\LogicException $exception) {
+            $this->assertStringContainsString('newer effective-dated version', $exception->getMessage());
+        }
         NexbookTaxRule::create([
             'jurisdiction_id' => $jurisdiction->id, 'tax_code' => 'LOCKED', 'name' => 'Successor test rule',
             'rate_basis_points' => 1200, 'is_inclusive' => false, 'is_compound' => false,
