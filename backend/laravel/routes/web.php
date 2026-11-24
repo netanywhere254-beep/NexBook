@@ -119,6 +119,8 @@ Route::middleware(['auth', 'verified', 'organization.active'])->prefix('nexbook'
     Route::get('/exports/receivables-ageing.csv', [NexbookExportController::class, 'receivablesAging'])->middleware('throttle:20,1');
     Route::get('/exports/invoices.csv', [NexbookExportController::class, 'invoices'])->middleware('throttle:20,1');
     Route::get('/exports/receipts.csv', [NexbookExportController::class, 'receipts'])->middleware('throttle:20,1');
+    Route::get('/exports/invoices.xlsx', [NexbookExportController::class, 'invoicesXlsx'])->middleware('throttle:10,1');
+    Route::get('/exports/receipts.xlsx', [NexbookExportController::class, 'receiptsXlsx'])->middleware('throttle:10,1');
     Route::get('/exports/credit-notes.csv', [NexbookCreditRefundExportController::class, 'creditNotes'])->middleware('throttle:20,1');
     Route::get('/exports/refunds.csv', [NexbookCreditRefundExportController::class, 'refunds'])->middleware('throttle:20,1');
 });
