@@ -295,9 +295,21 @@ class NexbookInvoiceServiceTest extends TestCase
         $this->assertSame('16.00', $line->tax_amount);
         $this->assertSame('tax_studio', $draft->metadata['tax_mode']);
 
+        \App\Models\NexbookTaxRule::create([
+            'jurisdiction_id' => $jurisdiction->id, 'tax_code' => 'TEST16', 'name' => 'Future test tax',
+            'rate_basis_points' => 1800, 'is_inclusive' => false, 'is_compound' => false,
+            'effective_from' => '2027-01-01', 'effective_to' => null, 'rule_version' => 4,
+            'legal_reference' => 'Future synthetic test rule', 'source_url' => 'https://example.test/future',
+            'status' => 'published',
+        ]);
+        $this->assertSame('16.00', $draft->fresh('lines')->lines->first()->tax_amount);
+        $this->assertSame(3, $draft->fresh('lines')->lines->first()->tax_rule_version);
+
         $issued = $service->issue($organization->id, $draft->id, $receivable->id, $taxPayable->id);
         $this->assertSame('issued', $issued->status);
         $this->assertSame('116.00', $issued->journalEntry->lines->firstWhere('account_id', $receivable->id)->debit);
+        $this->assertSame('100.00', $issued->journalEntry->lines->firstWhere('account_id', $revenue->id)->credit);
+        $this->assertSame('16.00', $issued->journalEntry->lines->firstWhere('account_id', $taxPayable->id)->credit);
     }
 
     public function test_tax_studio_invoice_rejects_missing_rule_instead_of_falling_back_to_manual_zero(): void
@@ -357,6 +369,10 @@ class NexbookInvoiceServiceTest extends TestCase
         $this->assertSame('100.00', $line->line_total);
         $this->assertSame('110.00', $line->gross_total);
         $this->assertTrue($line->tax_inclusive);
+
+        $issued = app(NexbookInvoiceService::class)->issue($organization->id, $draft->id, $receivable->id, $taxPayable->id);
+        $this->assertSame('100.00', $issued->journalEntry->lines->firstWhere('account_id', $revenue->id)->credit);
+        $this->assertSame('10.00', $issued->journalEntry->lines->firstWhere('account_id', $taxPayable->id)->credit);
     }
 
     private function accounts(): array
