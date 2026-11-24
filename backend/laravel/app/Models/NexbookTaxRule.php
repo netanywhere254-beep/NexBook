@@ -24,6 +24,18 @@ class NexbookTaxRule extends Model
             }
 
             $changed = array_diff(array_keys($rule->getDirty()), ['status', 'updated_at']);
+            if ($rule->getOriginal('status') === 'published' && $rule->isDirty('status') && $rule->status === 'retired') {
+                $hasSuccessor = static::query()
+                    ->where('jurisdiction_id', $rule->jurisdiction_id)
+                    ->where('tax_code', $rule->tax_code)
+                    ->where('rule_version', '>', $rule->rule_version)
+                    ->where('status', 'published')
+                    ->exists();
+                if (!$hasSuccessor) {
+                    throw new LogicException('Publish a newer effective-dated version before retiring this rule.');
+                }
+            }
+
             if ($changed !== [] || ($rule->isDirty('status') && !($rule->getOriginal('status') === 'published' && $rule->status === 'retired'))) {
                 throw new LogicException('Published tax rules are immutable. Create a new version instead.');
             }
