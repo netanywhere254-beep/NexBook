@@ -46,6 +46,21 @@ class NexbookTaxTest extends TestCase
             'status' => 'published',
         ]);
 
+        NexbookTaxRule::create([
+            'jurisdiction_id' => $jurisdiction->id,
+            'tax_code' => 'VAT16',
+            'name' => 'Future test VAT',
+            'rate_basis_points' => 1800,
+            'is_inclusive' => false,
+            'is_compound' => false,
+            'effective_from' => '2027-01-01',
+            'effective_to' => null,
+            'rule_version' => 2,
+            'legal_reference' => 'Future test-only rule',
+            'source_url' => 'https://example.test/future-tax',
+            'status' => 'published',
+        ]);
+
         $this->actingAs($user)->withSession(['active_organization_id' => $organization->id])
             ->postJson('/nexbook/tax/calculate', [
                 'calculation_date' => '2026-11-24',
@@ -59,6 +74,18 @@ class NexbookTaxTest extends TestCase
                 ->assertJsonPath('data.tax_total', '160.00')
                 ->assertJsonPath('data.total', '1160.00')
                 ->assertJsonPath('data.lines.0.rule_version', 1);
+
+        $this->postJson('/nexbook/tax/calculate', [
+            'calculation_date' => '2027-02-01',
+            'lines' => [[
+                'description' => 'Test service',
+                'amount' => '1000.00',
+                'tax_code' => 'VAT16',
+            ]],
+        ])->assertOk()
+            ->assertJsonPath('data.tax_total', '180.00')
+            ->assertJsonPath('data.total', '1180.00')
+            ->assertJsonPath('data.lines.0.rule_version', 2);
     }
 
     public function test_compound_tax_rules_are_rejected_instead_of_miscalculated(): void
