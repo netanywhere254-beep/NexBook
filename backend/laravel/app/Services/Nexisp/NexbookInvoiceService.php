@@ -40,6 +40,7 @@ class NexbookInvoiceService
                     throw ValidationException::withMessages(["lines.{$index}" => 'Each invoice line must be a structured line item.']);
                 }
             }
+            $lines = array_values($lines);
             $usesTaxStudio = collect($lines)->contains(fn ($line) => !empty($line['tax_code']));
             if ($usesTaxStudio && $taxRate !== 0) {
                 throw ValidationException::withMessages(['tax_rate_basis_points' => 'Choose Tax Studio rules or a legacy manual percentage, never both.']);
