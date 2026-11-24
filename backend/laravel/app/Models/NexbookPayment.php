@@ -13,7 +13,7 @@ class NexbookPayment extends Model
     protected $fillable = [
         'organization_id', 'received_by', 'journal_entry_id', 'receipt_number',
         'status', 'payment_date', 'currency', 'method', 'reference',
-        'amount', 'allocated_amount', 'posted_at',
+        'amount', 'allocated_amount', 'posted_at', 'idempotency_key', 'request_hash',
     ];
 
     protected function casts(): array
