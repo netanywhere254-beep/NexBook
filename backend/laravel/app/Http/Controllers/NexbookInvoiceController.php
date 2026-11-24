@@ -100,6 +100,7 @@ class NexbookInvoiceController extends Controller
             'lines.*.description' => ['required', 'string', 'max:255'],
             'lines.*.quantity' => ['required', 'numeric', 'gt:0', 'decimal:0,3'],
             'lines.*.unit_price' => ['required', 'numeric', 'gt:0', 'decimal:0,2'],
+            'lines.*.tax_code' => ['nullable', 'string', 'max:40'],
         ]);
 
         $invoice = $service->createDraft((int) $organization->id, $data, (int) $request->user()->id);
