@@ -4,7 +4,9 @@ use App\Http\Controllers\EmailVerificationController;
 use App\Http\Controllers\NexbookCreditNoteController;
 use App\Http\Controllers\NexbookCreditRefundExportController;
 use App\Http\Controllers\NexbookCustomerStatementController;
+use App\Http\Controllers\NexbookDocumentController;
 use App\Http\Controllers\NexbookExportController;
+use App\Http\Controllers\NexbookInvoiceController;
 use App\Http\Controllers\NexbookPaymentRefundController;
 use App\Http\Controllers\NexbookReceivablesAgingController;
 use App\Http\Controllers\OrganizationContextController;
@@ -45,9 +47,24 @@ Route::prefix('auth')->group(function (): void {
     });
 });
 
-// All financial endpoints require a verified user and server-validated active tenant.
+// All business data endpoints require a verified user and server-validated active tenant.
 Route::middleware(['auth', 'verified', 'organization.active'])->prefix('nexbook')->group(function (): void {
-    Route::get('/invoices', [NexbookInvoiceController::class, 'index'])->middleware('throttle:60,1');\n    Route::post('/invoices', [NexbookInvoiceController::class, 'store'])->middleware('throttle:20,1');\n    Route::get('/invoices/{invoice}', [NexbookInvoiceController::class, 'show'])->whereNumber('invoice')->middleware('throttle:60,1');\n    Route::post('/invoices/{invoice}/issue', [NexbookInvoiceController::class, 'issue'])->whereNumber('invoice')->middleware('throttle:10,1');\n\n    Route::get('/customer-statement', [NexbookCustomerStatementController::class, 'show'])->middleware('throttle:30,1');
+    Route::get('/invoices', [NexbookInvoiceController::class, 'index'])->middleware('throttle:60,1');
+    Route::post('/invoices', [NexbookInvoiceController::class, 'store'])->middleware('throttle:20,1');
+    Route::get('/invoices/{invoice}', [NexbookInvoiceController::class, 'show'])->whereNumber('invoice')->middleware('throttle:60,1');
+    Route::post('/invoices/{invoice}/issue', [NexbookInvoiceController::class, 'issue'])->whereNumber('invoice')->middleware('throttle:10,1');
+
+    Route::get('/documents', [NexbookDocumentController::class, 'index'])->middleware('throttle:60,1');
+    Route::post('/documents', [NexbookDocumentController::class, 'store'])->middleware('throttle:20,1');
+    Route::get('/documents/{document}', [NexbookDocumentController::class, 'show'])->whereNumber('document')->middleware('throttle:60,1');
+    Route::put('/documents/{document}', [NexbookDocumentController::class, 'update'])->whereNumber('document')->middleware('throttle:30,1');
+    Route::delete('/documents/{document}', [NexbookDocumentController::class, 'destroy'])->whereNumber('document')->middleware('throttle:10,1');
+    Route::get('/documents/{document}/revisions', [NexbookDocumentController::class, 'revisions'])->whereNumber('document')->middleware('throttle:30,1');
+    Route::post('/documents/{document}/revisions/{revision}/restore', [NexbookDocumentController::class, 'restoreRevision'])
+        ->whereNumber('document')->whereNumber('revision')->middleware('throttle:10,1');
+    Route::get('/documents/{document}/export', [NexbookDocumentController::class, 'export'])->whereNumber('document')->middleware('throttle:20,1');
+
+    Route::get('/customer-statement', [NexbookCustomerStatementController::class, 'show'])->middleware('throttle:30,1');
     Route::get('/receivables-ageing', [NexbookReceivablesAgingController::class, 'show'])->middleware('throttle:30,1');
     Route::post('/credit-notes', [NexbookCreditNoteController::class, 'store'])->middleware('throttle:20,1');
     Route::post('/payment-refunds', [NexbookPaymentRefundController::class, 'store'])->middleware('throttle:20,1');
