@@ -39,7 +39,7 @@ Security requirements:
 
 Tax jurisdictions are explicit records (ISO country plus optional subdivision), not guessed from IP or device location. Each organisation has one configurable tax profile. Tax rules have tax code, rate in basis points, inclusive/exclusive treatment, effective dates, version, legal reference, source URL and publication status.
 
-The initial calculator API uses only published rules matching the organisation's configured jurisdiction and calculation date. It uses integer minor-unit arithmetic and returns a line-by-line calculation with the exact rule ID and version used.
+The initial calculator API uses published or superseded (retired) rule versions matching the organisation's configured jurisdiction and calculation date, selecting the highest effective version for each tax code. Superseded versions remain available for historical dates; published versions cannot be edited or deleted, and retirement requires a newer published successor. It uses integer minor-unit arithmetic and returns a line-by-line calculation with the exact rule ID and version used.
 
 Endpoints (authenticated, verified user, active organisation):
 - GET /nexbook/tax/profile
