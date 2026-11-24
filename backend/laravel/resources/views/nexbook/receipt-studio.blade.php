@@ -22,7 +22,7 @@
 <div class="notice">This first release allocates each receipt to one invoice. Split allocations and unallocated customer credits are not enabled. Verify the selected deposit and receivable accounts before posting.</div>
 <button class="primary" id="saveReceipt">Post receipt</button><span class="state" id="formState"></span>
 </form></section>
-<div class="toolbar"><input id="from" type="date" aria-label="From date"><input id="to" type="date" aria-label="To date"><button class="secondary" id="filter">Filter</button><a class="secondary" href="/nexbook/exports/receipts.csv">Export CSV</a></div>
+<div class="toolbar"><input id="from" type="date" aria-label="From date"><input id="to" type="date" aria-label="To date"><button class="secondary" id="filter">Filter</button><a class="secondary" id="exportCsv" href="/nexbook/exports/receipts.csv">Export CSV</a></div>
 <section class="table"><div class="head"><span>Receipt</span><span>Invoice / Customer</span><span>Payment date</span><span>Method</span><span>Amount</span><span style="text-align:right">Actions</span></div><div id="receiptList"><div class="empty">Loading receipts…</div></div></section>
 </main>
 <script>
@@ -39,6 +39,6 @@ $('newReceipt').addEventListener('click',async()=>{try{await loadOptions();$('fo
 $('closeForm').addEventListener('click',()=>$('formCard').classList.add('hidden'));
 $('receiptForm').addEventListener('input',()=>{pendingIdempotencyKey=null;});$('receiptForm').addEventListener('change',()=>{pendingIdempotencyKey=null;});$('invoice').addEventListener('change',()=>{const o=$('invoice').selectedOptions[0];if(o?.dataset.currency){$('currency').value=o.dataset.currency;$('amount').value=o.dataset.balance||'';}});
 $('receiptForm').addEventListener('submit',async e=>{e.preventDefault();$('saveReceipt').disabled=true;$('formState').textContent='Posting receipt…';try{const invoiceId=Number($('invoice').value),amount=$('amount').value.trim();if(!invoiceId)throw new Error('Choose an invoice.');if(!$('deposit').value||!$('receivable').value)throw new Error('Choose both ledger accounts.');if($('deposit').value===$('receivable').value)throw new Error('Deposit and receivable accounts must be different.');pendingIdempotencyKey=pendingIdempotencyKey||crypto.randomUUID();const result=await api('/nexbook/payments',{method:'POST',body:JSON.stringify({idempotency_key:pendingIdempotencyKey,deposit_account_id:Number($('deposit').value),receivable_account_id:Number($('receivable').value),payment_date:$('date').value,currency:$('currency').value.toUpperCase(),method:$('method').value,amount,reference:$('reference').value||null,allocations:[{invoice_id:invoiceId,amount}]})});$('formState').textContent='Receipt '+result.data.receipt_number+' posted.';pendingIdempotencyKey=null;$('receiptForm').reset();$('date').value=today;$('currency').value='KES';await loadOptions();await load();}catch(err){$('formState').textContent=err.message;}finally{$('saveReceipt').disabled=false;}});
-$('filter').addEventListener('click',load);load();
+$('filter').addEventListener('click',()=>{const q=new URLSearchParams();if($('from').value)q.set('from',$('from').value);if($('to').value)q.set('to',$('to').value);$('exportCsv').href='/nexbook/exports/receipts.csv'+(q.toString()?'?'+q.toString():'');load();});load();
 })();
 </script></body></html>
