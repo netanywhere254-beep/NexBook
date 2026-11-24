@@ -75,6 +75,12 @@ class FinancialReportingService
             $currentEarnings = $this->subtractMinorUnits($currentEarnings, $debitMinusCredit);
         }
 
+        $liabilitiesAndEquity = $this->addMinorUnits(
+            $this->addMinorUnits($totals['liability'], $totals['equity']),
+            $currentEarnings
+        );
+        $balanceDifference = $this->subtractMinorUnits($totals['asset'], $liabilitiesAndEquity);
+
         return [
             'organization_id' => $organizationId,
             'currency' => strtoupper($currency),
@@ -84,7 +90,9 @@ class FinancialReportingService
             'equity' => $this->decimalFromMinor($totals['equity']),
             'current_earnings' => $this->decimalFromMinor($currentEarnings),
             'total_equity' => $this->decimalFromMinor($this->addMinorUnits($totals['equity'], $currentEarnings)),
-            'liabilities_and_equity' => $this->decimalFromMinor($this->addMinorUnits($this->addMinorUnits($totals['liability'], $totals['equity']), $currentEarnings)),
+            'liabilities_and_equity' => $this->decimalFromMinor($liabilitiesAndEquity),
+            'balance_difference' => $this->decimalFromMinor($balanceDifference),
+            'balance_check' => $balanceDifference === 0 ? 'Balanced' : 'Out of balance',
             'accounts' => $balanceSheetRows->map(fn (object $row) => $this->withNetBalance($row)),
         ];
     }
