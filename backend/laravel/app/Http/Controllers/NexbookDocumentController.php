@@ -1,13 +1,13 @@
 <?php
 
-namespace App\\Http\\Controllers;
+namespace App\Http\Controllers;
 
-use App\\Models\\NexbookDocument;
-use App\\Models\\NexbookDocumentRevision;
-use Illuminate\\Http\\JsonResponse;
-use Illuminate\\Http\\Request;
-use Illuminate\\Support\\Facades\\DB;
-use Symfony\\Component\\HttpFoundation\\Response;
+use App\Models\NexbookDocument;
+use App\Models\NexbookDocumentRevision;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Symfony\Component\HttpFoundation\Response;
 
 class NexbookDocumentController extends Controller
 {
@@ -23,8 +23,8 @@ class NexbookDocumentController extends Controller
             $data = $request->validate(['search' => ['string', 'max:120']]);
             $term = trim($data['search']);
             $query->where(function ($builder) use ($term): void {
-                $builder->where('title', 'like', '%' . addcslashes($term, '%_\\\\') . '%')
-                    ->orWhere('content', 'like', '%' . addcslashes($term, '%_\\\\') . '%');
+                $builder->where('title', 'like', '%' . addcslashes($term, '%_\\') . '%')
+                    ->orWhere('content', 'like', '%' . addcslashes($term, '%_\\') . '%');
             });
         }
 
@@ -122,8 +122,8 @@ class NexbookDocumentController extends Controller
         $base = str($record->title)->slug()->limit(80, '')->toString() ?: 'nexbook-note';
         $content = (string) $record->content;
         if ($format === 'rtf') {
-            $escaped = str_replace(['\\\\', '{', '}', "\\r\\n", "\\n", "\\r"], ['\\\\\\\\', '\\{', '\\}', "\\\\par ", "\\\\par ", ''], $content);
-            $body = "{\\\\rtf1\\\\ansi\\\\deff0 {\\\\fonttbl {\\\\f0 Arial;}}\\\\f0\\\\fs22 " . $escaped . '}';
+            $escaped = str_replace(['\\', '{', '}', "\r\n", "\n", "\r"], ['\\\\', '\{', '\}', "\\par ", "\\par ", ''], $content);
+            $body = "{\\rtf1\\ansi\\deff0 {\\fonttbl {\\f0 Arial;}}\\f0\\fs22 " . $escaped . '}';
             return response($body, 200, [
                 'Content-Type' => 'application/rtf; charset=utf-8',
                 'Content-Disposition' => 'attachment; filename="' . $base . '.rtf"',
