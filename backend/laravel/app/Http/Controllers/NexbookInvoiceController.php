@@ -1,13 +1,13 @@
 <?php
 
-namespace App\\Http\\Controllers;
+namespace App\Http\Controllers;
 
-use App\\Models\\NexbookInvoice;
-use App\\Models\\NexispAccount;
-use App\\Services\\Nexisp\\NexbookInvoiceService;
-use Illuminate\\Http\\JsonResponse;
-use Illuminate\\Http\\Request;
-use Illuminate\\Validation\\ValidationException;
+use App\Models\NexbookInvoice;
+use App\Models\NexispAccount;
+use App\Services\Nexisp\NexbookInvoiceService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 
 class NexbookInvoiceController extends Controller
 {
@@ -46,9 +46,9 @@ class NexbookInvoiceController extends Controller
             $request->validate(['search' => ['string', 'max:120']]);
             $term = trim($request->string('search')->toString());
             $query->where(function ($builder) use ($term): void {
-                $builder->where('invoice_number', 'like', '%' . addcslashes($term, '%_\\\\') . '%')
-                    ->orWhere('customer_name', 'like', '%' . addcslashes($term, '%_\\\\') . '%')
-                    ->orWhere('customer_email', 'like', '%' . addcslashes($term, '%_\\\\') . '%');
+                $builder->where('invoice_number', 'like', '%' . addcslashes($term, '%_\\') . '%')
+                    ->orWhere('customer_name', 'like', '%' . addcslashes($term, '%_\\') . '%')
+                    ->orWhere('customer_email', 'like', '%' . addcslashes($term, '%_\\') . '%');
             });
         }
 
