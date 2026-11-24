@@ -107,6 +107,9 @@ Route::middleware(['auth', 'verified', 'organization.active'])->prefix('nexbook'
     Route::get('/reports/trial-balance.csv', [NexbookFinancialReportController::class, 'trialBalanceCsv'])->middleware('throttle:20,1');
     Route::get('/reports/income-statement.csv', [NexbookFinancialReportController::class, 'incomeStatementCsv'])->middleware('throttle:20,1');
     Route::get('/reports/balance-sheet.csv', [NexbookFinancialReportController::class, 'balanceSheetCsv'])->middleware('throttle:20,1');
+    Route::get('/reports/trial-balance.xlsx', [NexbookFinancialReportController::class, 'trialBalanceXlsx'])->middleware('throttle:10,1');
+    Route::get('/reports/income-statement.xlsx', [NexbookFinancialReportController::class, 'incomeStatementXlsx'])->middleware('throttle:10,1');
+    Route::get('/reports/balance-sheet.xlsx', [NexbookFinancialReportController::class, 'balanceSheetXlsx'])->middleware('throttle:10,1');
     Route::get('/customer-statement', [NexbookCustomerStatementController::class, 'show'])->middleware('throttle:30,1');
     Route::get('/receivables-ageing', [NexbookReceivablesAgingController::class, 'show'])->middleware('throttle:30,1');
     Route::post('/credit-notes', [NexbookCreditNoteController::class, 'store'])->middleware('throttle:20,1');
