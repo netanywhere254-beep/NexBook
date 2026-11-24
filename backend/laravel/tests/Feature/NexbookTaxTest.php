@@ -1,0 +1,150 @@
+<?php
+
+namespace Tests\\Feature;
+
+use App\\Models\\NexbookOrganizationTaxProfile;
+use App\\Models\\NexbookTaxJurisdiction;
+use App\\Models\\NexbookTaxRule;
+use App\\Models\\Organization;
+use App\\Models\\User;
+use Illuminate\\Foundation\\Testing\\RefreshDatabase;
+use Tests\\TestCase;
+
+class NexbookTaxTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_calculator_uses_the_published_rule_effective_on_the_calculation_date(): void
+    {
+        [$user, $organization] = $this->workspace();
+        $jurisdiction = NexbookTaxJurisdiction::create([
+            'country_code' => 'KE',
+            'subdivision_code' => '',
+            'name' => 'Kenya',
+            'currency' => 'KES',
+            'is_active' => true,
+        ]);
+
+        NexbookOrganizationTaxProfile::create([
+            'organization_id' => $organization->id,
+            'jurisdiction_id' => $jurisdiction->id,
+            'taxpayer_type' => 'business',
+        ]);
+
+        NexbookTaxRule::create([
+            'jurisdiction_id' => $jurisdiction->id,
+            'tax_code' => 'VAT16',
+            'name' => 'Test VAT',
+            'rate_basis_points' => 1600,
+            'is_inclusive' => false,
+            'is_compound' => false,
+            'effective_from' => '2026-01-01',
+            'effective_to' => null,
+            'rule_version' => 1,
+            'legal_reference' => 'Test-only rule',
+            'source_url' => 'https://example.test/tax',
+            'status' => 'published',
+        ]);
+
+        $this->actingAs($user)->withSession(['active_organization_id' => $organization->id])
+            ->postJson('/nexbook/tax/calculate', [
+                'calculation_date' => '2026-11-24',
+                'lines' => [[
+                    'description' => 'Test service',
+                    'amount' => '1000.00',
+                    'tax_code' => 'VAT16',
+                ]],
+            ])->assertOk()
+                ->assertJsonPath('data.subtotal', '1000.00')
+                ->assertJsonPath('data.tax_total', '160.00')
+                ->assertJsonPath('data.total', '1160.00')
+                ->assertJsonPath('data.lines.0.rule_version', 1);
+    }
+
+    public function test_compound_tax_rules_are_rejected_instead_of_miscalculated(): void
+    {
+        [$user, $organization] = $this->workspace();
+        $jurisdiction = NexbookTaxJurisdiction::create([
+            'country_code' => 'KE',
+            'subdivision_code' => '',
+            'name' => 'Kenya',
+            'currency' => 'KES',
+            'is_active' => true,
+        ]);
+        NexbookOrganizationTaxProfile::create([
+            'organization_id' => $organization->id,
+            'jurisdiction_id' => $jurisdiction->id,
+            'taxpayer_type' => 'business',
+        ]);
+        NexbookTaxRule::create([
+            'jurisdiction_id' => $jurisdiction->id,
+            'tax_code' => 'COMPOUND',
+            'name' => 'Compound test tax',
+            'rate_basis_points' => 500,
+            'is_inclusive' => false,
+            'is_compound' => true,
+            'effective_from' => '2026-01-01',
+            'rule_version' => 1,
+            'status' => 'published',
+        ]);
+
+        $this->actingAs($user)->withSession(['active_organization_id' => $organization->id])
+            ->postJson('/nexbook/tax/calculate', [
+                'calculation_date' => '2026-11-24',
+                'lines' => [['amount' => '100.00', 'tax_code' => 'COMPOUND']],
+            ])->assertUnprocessable()
+                ->assertJsonValidationErrors(['lines.0.tax_code']);
+    }
+
+    public function test_tax_profile_and_rules_are_scoped_to_the_active_organization(): void
+    {
+        [$user, $organization] = $this->workspace('Tax Owner');
+        $jurisdiction = NexbookTaxJurisdiction::create([
+            'country_code' => 'KE',
+            'subdivision_code' => '',
+            'name' => 'Kenya',
+            'currency' => 'KES',
+            'is_active' => true,
+        ]);
+        NexbookOrganizationTaxProfile::create([
+            'organization_id' => $organization->id,
+            'jurisdiction_id' => $jurisdiction->id,
+            'taxpayer_type' => 'business',
+        ]);
+
+        [$otherUser, $otherOrganization] = $this->workspace('Other Tax Workspace');
+        $this->actingAs($otherUser)->withSession(['active_organization_id' => $otherOrganization->id])
+            ->getJson('/nexbook/tax/profile')
+            ->assertOk()
+            ->assertJsonPath('data', null);
+    }
+
+    private function workspace(string $name = 'Primary Workspace'): array
+    {
+        static $sequence = 0;
+        $sequence++;
+
+        $user = User::create([
+            'name' => 'Tax User',
+            'email' => "tax{$sequence}@example.test",
+            'password' => 'password',
+            'status' => 'active',
+        ]);
+        $user->forceFill(['email_verified_at' => now()])->save();
+
+        $organization = Organization::create([
+            'name' => $name,
+            'slug' => 'tax-workspace-' . $sequence,
+            'type' => 'business',
+            'status' => 'active',
+        ]);
+
+        $user->organizations()->attach($organization->id, [
+            'role' => 'owner',
+            'status' => 'active',
+            'joined_at' => now(),
+        ]);
+
+        return [$user, $organization];
+    }
+}
