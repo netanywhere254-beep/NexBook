@@ -165,6 +165,8 @@ class NexbookTaxTest extends TestCase
                 'is_compound' => false,
                 'effective_from' => $from,
                 'rule_version' => 1,
+                'legal_reference' => 'Synthetic source reference',
+                'source_url' => 'https://example.test/tax-source',
                 'status' => $status,
             ]);
         }
@@ -173,7 +175,10 @@ class NexbookTaxTest extends TestCase
             ->getJson('/nexbook/tax/rules?calculation_date=2026-11-24')
             ->assertOk()
             ->assertJsonCount(1, 'data')
-            ->assertJsonPath('data.0.tax_code', 'LIVE');
+            ->assertJsonPath('data.0.tax_code', 'LIVE')
+            ->assertJsonPath('data.0.legal_reference', 'Synthetic source reference')
+            ->assertJsonPath('data.0.source_url', 'https://example.test/tax-source')
+            ->assertJsonPath('data.0.is_compound', false);
     }
 
     public function test_taxpayer_identifier_is_encrypted_at_rest_and_not_exposed_by_profile_api(): void
