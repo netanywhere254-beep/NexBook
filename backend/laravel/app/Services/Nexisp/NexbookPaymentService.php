@@ -30,10 +30,11 @@ class NexbookPaymentService
         array $allocations,
         ?string $reference = null,
         ?int $actorUserId = null,
+        ?string $idempotencyKey = null,
     ): NexbookPayment {
         return DB::transaction(function () use (
             $organizationId, $depositAccountId, $receivableAccountId, $paymentDate,
-            $currency, $method, $amount, $allocations, $reference, $actorUserId
+            $currency, $method, $amount, $allocations, $reference, $actorUserId, $idempotencyKey
         ) {
             Organization::query()->whereKey($organizationId)->lockForUpdate()->firstOrFail();
 
@@ -76,6 +77,36 @@ class NexbookPaymentService
 
             if ($allocationTotal !== $amountMinor) {
                 throw ValidationException::withMessages(['allocations' => 'The allocations must add up exactly to the receipt amount. Unallocated customer credits are not enabled in this workflow.']);
+            }
+
+            $fingerprintAllocations = array_map(
+                fn (array $row): array => ['invoice_id' => $row['invoice_id'], 'amount' => $row['amount']],
+                $allocationRows,
+            );
+            usort($fingerprintAllocations, fn (array $a, array $b): int => $a['invoice_id'] <=> $b['invoice_id']);
+            $requestHash = hash('sha256', json_encode([
+                'deposit_account_id' => $depositAccountId,
+                'receivable_account_id' => $receivableAccountId,
+                'payment_date' => $paymentDate,
+                'currency' => $currency,
+                'method' => $method,
+                'amount' => $this->decimalAmount($amountMinor),
+                'reference' => $reference,
+                'allocations' => $fingerprintAllocations,
+            ], JSON_THROW_ON_ERROR));
+
+            if ($idempotencyKey !== null) {
+                $existing = NexbookPayment::query()
+                    ->where('organization_id', $organizationId)
+                    ->where('idempotency_key', $idempotencyKey)
+                    ->first();
+                if ($existing) {
+                    if (!hash_equals((string) $existing->request_hash, $requestHash)) {
+                        throw ValidationException::withMessages(['idempotency_key' => 'This idempotency key was already used for a different receipt request.']);
+                    }
+
+                    return $existing->fresh(['allocations.invoice', 'journalEntry.lines.account']);
+                }
             }
 
             $invoices = NexbookInvoice::query()
@@ -158,6 +189,8 @@ class NexbookPaymentService
                 'reference' => $reference,
                 'amount' => $this->decimalAmount($amountMinor),
                 'allocated_amount' => $this->decimalAmount($allocationTotal),
+                'idempotency_key' => $idempotencyKey,
+                'request_hash' => $requestHash,
             ]);
 
             foreach ($allocationRows as $allocation) {
