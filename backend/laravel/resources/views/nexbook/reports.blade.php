@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="csrf-token" content="{{ csrf_token() }}">
+<title>Financial Reports · NexBook</title>
+<style>
+:root{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:#182338;background:#f4f7fb}*{box-sizing:border-box}body{margin:0}.top{height:66px;background:#101a2c;color:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 max(18px,calc((100% - 1120px)/2))}.brand{font-weight:850}.brand span{color:#62c5ff}.top a{color:#dce8f8;text-decoration:none;font-size:13px}.wrap{max-width:1120px;margin:30px auto;padding:0 18px}.muted{color:#77869a;font-size:13px;line-height:1.5}.heading{display:flex;justify-content:space-between;align-items:end;gap:15px;flex-wrap:wrap}.heading h1{margin:0 0 6px;font-size:28px}.panel{background:#fff;border:1px solid #e2e9f2;border-radius:15px;padding:19px;margin-top:20px}.controls{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;align-items:end}.field label{display:block;font-size:11px;font-weight:750;color:#63738a;margin-bottom:6px}.field input,.field select{width:100%;min-height:40px;border:1px solid #d8e1ec;border-radius:8px;padding:8px;font:inherit;background:#fff}.actions{display:flex;gap:8px;flex-wrap:wrap}.btn{border:0;border-radius:8px;padding:11px 15px;background:#176bd6;color:#fff;font-weight:750;cursor:pointer}.btn.secondary{background:#eaf1fa;color:#23405f}.status{margin:14px 0;color:#63738a;font-size:13px}.report{overflow:auto}.summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:16px}.metric{background:#f5f8fc;border:1px solid #e7edf5;border-radius:10px;padding:13px}.metric small{display:block;color:#77869a;margin-bottom:5px}.metric strong{font-size:18px}.table{width:100%;border-collapse:collapse;font-size:13px}.table th,.table td{text-align:left;padding:11px 10px;border-bottom:1px solid #e8edf4;white-space:nowrap}.table th{background:#f5f8fc;color:#607087;font-size:11px;text-transform:uppercase;letter-spacing:.4px}.table td.num,.table th.num{text-align:right;font-variant-numeric:tabular-nums}.empty{padding:25px;text-align:center;color:#77869a}@media(max-width:800px){.controls{grid-template-columns:repeat(2,minmax(0,1fr))}.summary{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:520px){.wrap{margin:22px auto;padding:0 12px}.heading h1{font-size:24px}.controls{grid-template-columns:1fr}.panel{padding:14px}}
+</style>
+</head>
+<body>
+<header class="top"><div class="brand">NexBook <span>Reports</span></div><a href="/nexbook/workspace">← Workspace</a></header>
+<main class="wrap">
+<section class="heading"><div><div class="muted">ACCOUNTING · READ-ONLY LEDGER REPORTS</div><h1>Financial Reports</h1><div class="muted">Statements are calculated from posted journal entries in your active organisation.</div></div><div class="muted">Currency is shown as selected</div></section>
+<section class="panel">
+<div class="controls">
+<div class="field"><label for="kind">REPORT</label><select id="kind"><option value="trial-balance">Trial balance</option><option value="income-statement">Income statement</option><option value="balance-sheet">Balance sheet</option></select></div>
+<div class="field"><label for="from">FROM</label><input id="from" type="date" value="2026-01-01"></div>
+<div class="field"><label for="to">TO</label><input id="to" type="date" value="2026-12-31"></div>
+<div class="field"><label for="currency">CURRENCY</label><input id="currency" maxlength="3" value="KES" autocapitalize="characters"></div>
+<div class="actions"><button class="btn" id="run" type="button">Run report</button><button class="btn secondary" id="print" type="button">Print</button></div>
+</div>
+<div class="status" id="status" role="status">Choose a report period, then run the report.</div>
+<div id="output" class="report"><div class="empty">Your report will appear here.</div></div>
+</section>
+<p class="muted">This report screen is informational and does not replace statutory accounts, an audit, or advice from a qualified accountant. Verify opening balances, chart-of-account mappings and period-close procedures before relying on reports for filing.</p>
+</main>
+<script>
+const kind=document.getElementById('kind'),from=document.getElementById('from'),to=document.getElementById('to'),currency=document.getElementById('currency'),statusEl=document.getElementById('status'),output=document.getElementById('output');
+const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function table(rows){if(!Array.isArray(rows)||!rows.length)return '<div class="empty">No account balances for this selection.</div>';const cols=['code','name','type','debits','credits','balance'];return '<table class="table"><thead><tr>'+cols.map(c=>'<th class="'+(['debits','credits','balance'].includes(c)?'num':'')+'">'+c.replace('_',' ')+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+cols.map(c=>'<td class="'+(['debits','credits','balance'].includes(c)?'num':'')+'">'+esc(r[c])+'</td>').join('')+'</tr>').join('')+'</tbody></table>'}
+function metrics(data,keys){return '<div class="summary">'+keys.map(([k,label])=>'<div class="metric"><small>'+esc(label)+'</small><strong>'+esc(data[k]??'—')+'</strong></div>').join('')+'</div>'}
+document.getElementById('run').addEventListener('click',async()=>{const report=kind.value;const params=new URLSearchParams({currency:currency.value.trim().toUpperCase()});if(report==='balance-sheet')params.set('as_at',to.value);else{params.set('from',from.value);params.set('to',to.value)}statusEl.textContent='Loading report…';output.innerHTML='';try{const response=await fetch('/nexbook/reports/'+report+'?'+params.toString(),{headers:{Accept:'application/json','X-Requested-With':'XMLHttpRequest'},credentials:'same-origin'});const payload=await response.json();if(!response.ok)throw new Error(payload.message||'The report could not be loaded.');const data=payload.data||{};let html='';if(report==='trial-balance'){html=table(data)}else if(report==='income-statement'){html=metrics(data,[['revenue','Revenue'],['expenses','Expenses'],['net_profit','Net profit']])+table(data.accounts)}else{html=metrics(data,[['assets','Assets'],['liabilities','Liabilities'],['total_equity','Total equity'],['liabilities_and_equity','Liabilities + equity']])+table(data.accounts)}output.innerHTML=html;statusEl.textContent='Report generated · '+(data.currency||params.get('currency'))+' · '+(data.from||data.as_at)+' to '+(data.to||data.as_at)}catch(error){statusEl.textContent=error.message;output.innerHTML='<div class="empty">Check the dates, currency and organisation access, then try again.</div>'}});
+document.getElementById('print').addEventListener('click',()=>window.print());
+kind.addEventListener('change',()=>{const isBalance=kind.value==='balance-sheet';from.disabled=isBalance;to.previousElementSibling.textContent=isBalance?'AS AT':'TO';});
+</script>
+</body></html>
