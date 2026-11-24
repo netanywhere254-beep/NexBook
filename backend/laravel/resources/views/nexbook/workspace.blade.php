@@ -21,6 +21,7 @@
 <a class="card" href="/nexbook/invoice-studio"><div class="icon">▧</div><h3>Invoice Studio</h3><p>Create invoice drafts, search customer bills and issue invoices into the organisation accounting ledger.</p><div class="arrow">Open Invoice Studio →</div></a>
 <a class="card" href="/nexbook/tax-studio"><div class="icon">％</div><h3>Tax Intelligence</h3><p>Configure your tax jurisdiction and calculate using published, effective-dated rules.</p><div class="arrow">Open Tax Studio →</div></a>
 <a class="card" href="/nexbook/customer-statement"><div class="icon">≡</div><h3>Customer statements API</h3><p>Retrieve organisation-scoped statement data for reconciliation. A dedicated statement screen is planned.</p><div class="arrow">View statement API →</div></a>
+<a class="card" href="/nexbook/reports"><div class="icon">▥</div><h3>Financial Reports</h3><p>Review trial balance, income statement and balance sheet from posted ledger entries.</p><div class="arrow">Open Reports →</div></a>
 </div></section>
 <section class="section accounting"><div><h2>Your records stay connected.</h2><p>NexBook is being developed as a modular business platform. Accounting, reporting, integrations and file tools will share a consistent organisation workspace.</p></div><span class="pill">NexBook · Standalone</span></section>
 <footer class="footer">NexBook Workspace · Access is limited to your verified account and active organisation.</footer>
