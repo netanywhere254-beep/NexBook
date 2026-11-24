@@ -26,12 +26,10 @@ class NexbookTaxCalculator
         }
 
         $results = [];
-        $subtotalMinor = 0;
         $taxTotalMinor = 0;
 
         foreach ($lines as $index => $line) {
             $amountMinor = $this->toMinorUnits((string) $line['amount']);
-            $subtotalMinor += $amountMinor;
             $taxCode = strtoupper($line['tax_code'] ?? 'STANDARD');
 
             $rule = NexbookTaxRule::query()
@@ -76,6 +74,10 @@ class NexbookTaxCalculator
             ];
         }
 
+        $subtotalMinor = array_sum(array_map(
+            fn (array $line): int => $this->toMinorUnits($line['net']),
+            $results
+        ));
         $grossMinor = array_sum(array_map(
             fn (array $line): int => $this->toMinorUnits($line['gross']),
             $results
