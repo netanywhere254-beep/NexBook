@@ -1,0 +1,3 @@
+# NexBook
+
+Standalone accounting platform.
