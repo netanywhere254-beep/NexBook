@@ -231,6 +231,22 @@ class NexbookTaxTest extends TestCase
         );
     }
 
+    public function test_tax_calculator_rejects_amounts_that_exceed_the_safe_integer_range(): void
+    {
+        [$user, $organization] = $this->workspace('Large Amount Workspace');
+
+        $this->actingAs($user)->withSession(['active_organization_id' => $organization->id])
+            ->postJson('/nexbook/tax/calculate', [
+                'calculation_date' => '2026-11-24',
+                'lines' => [[
+                    'description' => 'Boundary test',
+                    'amount' => '1000000000000.00',
+                    'tax_code' => 'STANDARD',
+                ]],
+            ])->assertUnprocessable()
+                ->assertJsonValidationErrors(['lines.0.amount']);
+    }
+
     private function workspace(string $name = 'Primary Workspace'): array
     {
         static $sequence = 0;
