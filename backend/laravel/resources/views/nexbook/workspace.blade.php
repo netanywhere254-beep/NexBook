@@ -18,7 +18,7 @@
 </div></section>
 <section class="section"><div class="section-head"><h2>Finance & administration</h2><span class="muted">Business operations</span></div><div class="grid">
 <a class="card" href="/nexbook/invoices"><div class="icon">▧</div><h3>Invoices</h3><p>Access invoice records and the billing workflow through the NexBook business API.</p><div class="arrow">Open invoices →</div></a>
-<a class="card" href="/nexbook/tax/profile"><div class="icon">％</div><h3>Tax Intelligence</h3><p>Configure your tax jurisdiction and calculate using published, effective-dated rules.</p><div class="arrow">View tax profile →</div></a>
+<a class="card" href="/nexbook/tax-studio"><div class="icon">％</div><h3>Tax Intelligence</h3><p>Configure your tax jurisdiction and calculate using published, effective-dated rules.</p><div class="arrow">Open Tax Studio →</div></a>
 <a class="card" href="/nexbook/customer-statement"><div class="icon">≡</div><h3>Customer statements</h3><p>Retrieve customer statement data for reconciliation and account follow-up.</p><div class="arrow">Open statements →</div></a>
 </div></section>
 <section class="section accounting"><div><h2>Your records stay connected.</h2><p>NexBook is being developed as a modular business platform. Accounting, reporting, integrations and file tools will share a consistent organisation workspace.</p></div><span class="pill">NexBook · Standalone</span></section>
