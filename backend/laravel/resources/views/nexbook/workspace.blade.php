@@ -17,6 +17,7 @@
 <a class="card" href="/nexbook/file-studio"><div class="icon">▣</div><h3>File Studio</h3><p>Keep organisation files in private storage. Upload, download and manage documents.</p><div class="arrow">Open File Studio →</div></a>
 </div></section>
 <section class="section"><div class="section-head"><h2>Finance & administration</h2><span class="muted">Business operations</span></div><div class="grid">
+<a class="card" href="/nexbook/receipt-studio"><div class="icon">↙</div><h3>Receipt Studio</h3><p>Record cash, bank and mobile-money payments, allocate receipts and print customer proof of payment.</p><div class="arrow">Open Receipt Studio →</div></a>
 <a class="card" href="/nexbook/invoice-studio"><div class="icon">▧</div><h3>Invoice Studio</h3><p>Create invoice drafts, search customer bills and issue invoices into the organisation accounting ledger.</p><div class="arrow">Open Invoice Studio →</div></a>
 <a class="card" href="/nexbook/tax-studio"><div class="icon">％</div><h3>Tax Intelligence</h3><p>Configure your tax jurisdiction and calculate using published, effective-dated rules.</p><div class="arrow">Open Tax Studio →</div></a>
 <a class="card" href="/nexbook/customer-statement"><div class="icon">≡</div><h3>Customer statements API</h3><p>Retrieve organisation-scoped statement data for reconciliation. A dedicated statement screen is planned.</p><div class="arrow">View statement API →</div></a>
