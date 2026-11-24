@@ -19,18 +19,18 @@ class NexbookTaxRule extends Model
     protected static function booted(): void
     {
         static::updating(function (NexbookTaxRule $rule): void {
-            if ($rule->getOriginal('status') !== 'published') {
+            if (!in_array($rule->getOriginal('status'), ['published', 'retired'], true)) {
                 return;
             }
 
             $changed = array_diff(array_keys($rule->getDirty()), ['status', 'updated_at']);
-            if ($changed !== [] || ($rule->isDirty('status') && $rule->status !== 'retired')) {
+            if ($changed !== [] || ($rule->isDirty('status') && !($rule->getOriginal('status') === 'published' && $rule->status === 'retired'))) {
                 throw new LogicException('Published tax rules are immutable. Create a new version instead.');
             }
         });
 
         static::deleting(function (NexbookTaxRule $rule): void {
-            if ($rule->status === 'published') {
+            if (in_array($rule->status, ['published', 'retired'], true)) {
                 throw new LogicException('Published tax rules cannot be deleted. Retire the version instead.');
             }
         });
