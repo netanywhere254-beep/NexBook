@@ -282,6 +282,37 @@ class NexbookTaxTest extends TestCase
         ]);
     }
 
+
+    public function test_published_tax_rule_versions_are_immutable_and_cannot_be_deleted(): void
+    {
+        $jurisdiction = NexbookTaxJurisdiction::create([
+            'country_code' => 'KE', 'subdivision_code' => '', 'name' => 'Immutable test',
+            'currency' => 'KES', 'is_active' => true,
+        ]);
+        $rule = NexbookTaxRule::create([
+            'jurisdiction_id' => $jurisdiction->id, 'tax_code' => 'LOCKED', 'name' => 'Published test rule',
+            'rate_basis_points' => 1000, 'is_inclusive' => false, 'is_compound' => false,
+            'effective_from' => '2026-01-01', 'rule_version' => 1, 'status' => 'published',
+        ]);
+
+        try {
+            $rule->update(['rate_basis_points' => 2000]);
+            $this->fail('A published tax rule must not be edited in place.');
+        } catch (\LogicException $exception) {
+            $this->assertStringContainsString('immutable', $exception->getMessage());
+        }
+
+        try {
+            $rule->delete();
+            $this->fail('A published tax rule must not be deleted.');
+        } catch (\LogicException $exception) {
+            $this->assertStringContainsString('cannot be deleted', $exception->getMessage());
+        }
+
+        $rule->refresh();
+        $this->assertSame(1000, $rule->rate_basis_points);
+    }
+
     private function workspace(string $name = 'Primary Workspace'): array
     {
         static $sequence = 0;
