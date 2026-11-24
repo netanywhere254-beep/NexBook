@@ -338,7 +338,7 @@ class NexbookInvoiceServiceTest extends TestCase
 
     public function test_invoice_tax_studio_snapshots_inclusive_tax_as_net_revenue_and_tax_liability(): void
     {
-        [$organization, , $revenue] = $this->accounts();
+        [$organization, $receivable, $revenue, $taxPayable] = $this->accounts();
         $jurisdiction = \App\Models\NexbookTaxJurisdiction::create([
             'country_code' => 'KE', 'subdivision_code' => '', 'name' => 'Inclusive test jurisdiction',
             'currency' => 'KES', 'is_active' => true,
