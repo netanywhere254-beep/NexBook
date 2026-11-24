@@ -124,7 +124,7 @@ class NexbookTaxCalculator
 
     private function fromMinorUnits(int $amount): string
     {
-        return intdiv($amount, 100) . '.' . str_pad((string) ($amount % 100), 2, '0');
+        return intdiv($amount, 100) . '.' . str_pad((string) ($amount % 100), 2, '0', STR_PAD_LEFT);
     }
 
     private function roundRatio(int $numerator, int $denominator): int
