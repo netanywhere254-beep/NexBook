@@ -334,8 +334,14 @@ class NexbookInvoiceServiceTest extends TestCase
         $this->assertSame('TEST16', $line->tax_code);
         $this->assertSame($rule->id, $line->tax_rule_id);
         $this->assertSame(3, $line->tax_rule_version);
+        $this->assertSame(1600, $line->tax_rate_basis_points);
         $this->assertSame('16.00', $line->tax_amount);
+        $this->assertSame('Synthetic test rule', $line->tax_legal_reference);
+        $this->assertSame('https://example.test/rule', $line->tax_source_url);
         $this->assertSame('tax_studio', $draft->metadata['tax_mode']);
+        $this->assertSame('KE', $draft->metadata['tax_snapshot']['jurisdiction']['country_code']);
+        $this->assertSame(3, $draft->metadata['tax_snapshot']['lines'][0]['rule_version']);
+        $this->assertSame('16.00', $draft->metadata['tax_snapshot']['lines'][0]['tax']);
 
         \App\Models\NexbookTaxRule::create([
             'jurisdiction_id' => $jurisdiction->id, 'tax_code' => 'TEST16', 'name' => 'Future test tax',
