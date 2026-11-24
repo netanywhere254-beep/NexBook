@@ -389,6 +389,47 @@ class NexbookTaxTest extends TestCase
         }
     }
 
+    public function test_tax_calculator_rounds_half_minor_units_up_consistently(): void
+    {
+        [$user, $organization] = $this->workspace('Tax Rounding Workspace');
+        $jurisdiction = NexbookTaxJurisdiction::create([
+            'country_code' => 'KE',
+            'subdivision_code' => '',
+            'name' => 'Kenya Rounding Test',
+            'currency' => 'KES',
+            'is_active' => true,
+        ]);
+        NexbookOrganizationTaxProfile::create([
+            'organization_id' => $organization->id,
+            'jurisdiction_id' => $jurisdiction->id,
+            'taxpayer_type' => 'business',
+        ]);
+        NexbookTaxRule::create([
+            'jurisdiction_id' => $jurisdiction->id,
+            'tax_code' => 'HALFUP',
+            'name' => 'Half-minor-unit rounding test',
+            'rate_basis_points' => 5000,
+            'is_inclusive' => false,
+            'is_compound' => false,
+            'effective_from' => '2026-01-01',
+            'rule_version' => 1,
+            'status' => 'published',
+        ]);
+
+        $this->actingAs($user)->withSession(['active_organization_id' => $organization->id])
+            ->postJson('/nexbook/tax/calculate', [
+                'calculation_date' => '2026-11-24',
+                'lines' => [[
+                    'description' => 'Half minor unit boundary',
+                    'amount' => '0.03',
+                    'tax_code' => 'HALFUP',
+                ]],
+            ])->assertOk()
+                ->assertJsonPath('data.subtotal', '0.03')
+                ->assertJsonPath('data.tax_total', '0.02')
+                ->assertJsonPath('data.total', '0.05');
+    }
+
     private function workspace(string $name = 'Primary Workspace'): array
     {
         static $sequence = 0;
