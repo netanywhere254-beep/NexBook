@@ -84,6 +84,8 @@ This foundation currently calculates simple single-rule percentage taxes only. I
 - Central Workspace: `/nexbook` is the authenticated, organisation-scoped entry point linking the available productivity and finance modules.
 - Tax Studio: `/nexbook/tax-studio` provides jurisdiction profile setup, date-aware published tax-code lookup and a line-item calculator. Supporting endpoints are `/nexbook/tax/jurisdictions` and `/nexbook/tax/rules`. The jurisdiction catalogue and tax rules must be provisioned and approved before calculations can run.
 
+- Invoice Studio: `/nexbook/invoice-studio` supports invoice draft creation, search/filter, detail review and issue actions that post to the accounting journal. Revenue and receivable/tax-payable account choices are restricted to active accounts belonging to the current organisation. Invoice tax is currently a simple configured percentage; it is not yet automatically driven by Tax Studio rule selection.
+
 ### Important production gates
 - Configure malware scanning and isolated conversion workers before enabling previews, OCR, document conversion, PDF editing or archive extraction.
 - Keep uploads private, enforce tenant ownership on every action, and do not execute embedded macros, scripts or active content.
