@@ -11,7 +11,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 class NexbookFileController extends Controller
 {
-    public function editor(): \\Illuminate\\View\\View
+    public function editor(): \Illuminate\View\View
     {
         return view('nexbook.file-studio');
     }
