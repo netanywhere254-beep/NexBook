@@ -114,7 +114,7 @@ class NexbookTaxCalculator
 
     private function toMinorUnits(string $amount): int
     {
-        if (!preg_match('/^\d{1,14}(?:\.\d{1,2})?$/', $amount)) {
+        if (!preg_match('/^\d{1,12}(?:\.\d{1,2})?$/', $amount)) {
             throw ValidationException::withMessages(['amount' => 'Amounts must be non-negative decimal values with up to two decimal places.']);
         }
 
