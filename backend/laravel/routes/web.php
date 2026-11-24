@@ -79,6 +79,7 @@ Route::middleware(['auth', 'verified', 'organization.active'])->prefix('nexbook'
     Route::get('/resumes', [NexbookResumeController::class, 'index'])->middleware('throttle:40,1');
     Route::post('/resumes', [NexbookResumeController::class, 'store'])->middleware('throttle:15,1');
     Route::get('/resumes/{resume}', [NexbookResumeController::class, 'show'])->whereNumber('resume')->middleware('throttle:40,1');
+    Route::get('/resumes/{resume}/export', [NexbookResumeController::class, 'export'])->whereNumber('resume')->middleware('throttle:20,1');
     Route::put('/resumes/{resume}', [NexbookResumeController::class, 'update'])->whereNumber('resume')->middleware('throttle:20,1');
     Route::delete('/resumes/{resume}', [NexbookResumeController::class, 'destroy'])->whereNumber('resume')->middleware('throttle:10,1');
 
