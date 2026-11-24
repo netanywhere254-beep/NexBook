@@ -247,6 +247,41 @@ class NexbookTaxTest extends TestCase
                 ->assertJsonValidationErrors(['lines.0.amount']);
     }
 
+    public function test_non_admin_member_cannot_change_organization_tax_profile(): void
+    {
+        [, $organization] = $this->workspace('Tax Permission Workspace');
+        $jurisdiction = NexbookTaxJurisdiction::create([
+            'country_code' => 'KE',
+            'subdivision_code' => '',
+            'name' => 'Kenya Test',
+            'currency' => 'KES',
+            'is_active' => true,
+        ]);
+        $member = User::create([
+            'name' => 'Tax Member',
+            'email' => 'tax-member-permissions@example.test',
+            'password' => 'password',
+            'status' => 'active',
+        ]);
+        $member->forceFill(['email_verified_at' => now()])->save();
+        $member->organizations()->attach($organization->id, [
+            'role' => 'member',
+            'status' => 'active',
+            'joined_at' => now(),
+        ]);
+
+        $this->actingAs($member)->withSession(['active_organization_id' => $organization->id])
+            ->putJson('/nexbook/tax/profile', [
+                'jurisdiction_id' => $jurisdiction->id,
+                'taxpayer_type' => 'business',
+                'taxpayer_identifier' => 'UNAUTHORIZED-CHANGE',
+            ])->assertForbidden();
+
+        $this->assertDatabaseMissing('nexbook_organization_tax_profiles', [
+            'organization_id' => $organization->id,
+        ]);
+    }
+
     private function workspace(string $name = 'Primary Workspace'): array
     {
         static $sequence = 0;
