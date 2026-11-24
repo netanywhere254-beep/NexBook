@@ -99,7 +99,7 @@ Route::middleware(['auth', 'verified', 'organization.active'])->prefix('nexbook'
         ->whereNumber('document')->whereNumber('revision')->middleware('throttle:10,1');
     Route::get('/documents/{document}/export', [NexbookDocumentController::class, 'export'])->whereNumber('document')->middleware('throttle:20,1');
 
-    Route::get('/customer-statement', [NexbookCustomerStatementController::class, 'show'])->middleware('throttle:30,1');
+    Route::get('/reports/trial-balance', [NexbookFinancialReportController::class, 'trialBalance'])->middleware('throttle:30,1');\n    Route::get('/reports/income-statement', [NexbookFinancialReportController::class, 'incomeStatement'])->middleware('throttle:30,1');\n    Route::get('/reports/balance-sheet', [NexbookFinancialReportController::class, 'balanceSheet'])->middleware('throttle:30,1');\n    Route::get('/customer-statement', [NexbookCustomerStatementController::class, 'show'])->middleware('throttle:30,1');
     Route::get('/receivables-ageing', [NexbookReceivablesAgingController::class, 'show'])->middleware('throttle:30,1');
     Route::post('/credit-notes', [NexbookCreditNoteController::class, 'store'])->middleware('throttle:20,1');
     Route::post('/payment-refunds', [NexbookPaymentRefundController::class, 'store'])->middleware('throttle:20,1');
