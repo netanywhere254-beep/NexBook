@@ -108,6 +108,41 @@ class NexbookInvoiceServiceTest extends TestCase
         ]);
     }
 
+    public function test_invoice_studio_and_account_options_are_scoped_to_active_organization(): void
+    {
+        [$organization, $receivable, $revenue, $taxPayable] = $this->accounts();
+        $foreign = Organization::create([
+            'name' => 'Other ISP',
+            'slug' => 'other-isp-invoice-ui',
+            'type' => 'isp',
+            'status' => 'active',
+        ]);
+        $foreignRevenue = $this->account($foreign->id, '4100', 'Foreign Revenue', 'revenue', 'credit');
+
+        $user = User::create([
+            'name' => 'Invoice UI User',
+            'email' => 'invoice-ui@example.test',
+            'password' => 'password',
+            'status' => 'active',
+        ]);
+        $user->forceFill(['email_verified_at' => now()])->save();
+        $user->organizations()->attach($organization->id, [
+            'role' => 'owner',
+            'status' => 'active',
+            'joined_at' => now(),
+        ]);
+
+        $this->actingAs($user)->withSession(['active_organization_id' => $organization->id])
+            ->get('/nexbook/invoice-studio')
+            ->assertOk()
+            ->assertSee('Invoice Studio');
+
+        $this->getJson('/nexbook/accounts/options')
+            ->assertOk()
+            ->assertJsonFragment(['id' => $revenue->id, 'code' => '4100', 'name' => 'Internet Revenue', 'type' => 'revenue'])
+            ->assertJsonMissing(['id' => $foreignRevenue->id]);
+    }
+
     private function accounts(): array
     {
         $organization = Organization::create([
