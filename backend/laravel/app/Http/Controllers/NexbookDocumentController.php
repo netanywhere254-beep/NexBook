@@ -8,9 +8,15 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\Response;
+use Illuminate\View\View;
 
 class NexbookDocumentController extends Controller
 {
+    public function editor(): View
+    {
+        return view('nexbook.writer');
+    }
+
     public function index(Request $request): JsonResponse
     {
         $organization = $request->attributes->get('activeOrganization');
