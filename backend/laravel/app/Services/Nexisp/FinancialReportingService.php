@@ -33,9 +33,9 @@ class FinancialReportingService
         foreach ($rows as $row) {
             $debitMinusCredit = $this->minorUnits($row->debits) - $this->minorUnits($row->credits);
             if (in_array($row->type, ['revenue', 'income'], true)) {
-                $revenue -= $debitMinusCredit;
+                $revenue = $this->subtractMinorUnits($revenue, $debitMinusCredit);
             } else {
-                $expenses += $debitMinusCredit;
+                $expenses = $this->addMinorUnits($expenses, $debitMinusCredit);
             }
         }
 
@@ -46,7 +46,7 @@ class FinancialReportingService
             'to' => $to,
             'revenue' => $this->decimalFromMinor($revenue),
             'expenses' => $this->decimalFromMinor($expenses),
-            'net_profit' => $this->decimalFromMinor($revenue - $expenses),
+            'net_profit' => $this->decimalFromMinor($this->subtractMinorUnits($revenue, $expenses)),
             'accounts' => $rows->map(fn (object $row) => $this->withNetBalance($row)),
         ];
     }
@@ -63,7 +63,7 @@ class FinancialReportingService
         foreach ($balanceSheetRows as $row) {
             $debitMinusCredit = $this->minorUnits($row->debits) - $this->minorUnits($row->credits);
             $type = $row->type;
-            $totals[$type] += $type === 'asset' ? $debitMinusCredit : -$debitMinusCredit;
+            $totals[$type] = $this->addMinorUnits($totals[$type], $type === 'asset' ? $debitMinusCredit : -$debitMinusCredit);
         }
 
         // Until year-end closing journals are posted, current-period earnings
@@ -72,7 +72,7 @@ class FinancialReportingService
         $currentEarnings = 0;
         foreach ($incomeRows as $row) {
             $debitMinusCredit = $this->minorUnits($row->debits) - $this->minorUnits($row->credits);
-            $currentEarnings -= $debitMinusCredit;
+            $currentEarnings = $this->subtractMinorUnits($currentEarnings, $debitMinusCredit);
         }
 
         return [
@@ -83,8 +83,8 @@ class FinancialReportingService
             'liabilities' => $this->decimalFromMinor($totals['liability']),
             'equity' => $this->decimalFromMinor($totals['equity']),
             'current_earnings' => $this->decimalFromMinor($currentEarnings),
-            'total_equity' => $this->decimalFromMinor($totals['equity'] + $currentEarnings),
-            'liabilities_and_equity' => $this->decimalFromMinor($totals['liability'] + $totals['equity'] + $currentEarnings),
+            'total_equity' => $this->decimalFromMinor($this->addMinorUnits($totals['equity'], $currentEarnings)),
+            'liabilities_and_equity' => $this->decimalFromMinor($this->addMinorUnits($this->addMinorUnits($totals['liability'], $totals['equity']), $currentEarnings)),
             'accounts' => $balanceSheetRows->map(fn (object $row) => $this->withNetBalance($row)),
         ];
     }
@@ -173,6 +173,24 @@ class FinancialReportingService
         }
         $minor = ((int) $whole * 100) + (int) $fraction;
         return $negative ? -$minor : $minor;
+    }
+
+    private function addMinorUnits(int $left, int $right): int
+    {
+        if (($right > 0 && $left > PHP_INT_MAX - $right)
+            || ($right < 0 && $left < -PHP_INT_MAX - $right)) {
+            throw new InvalidArgumentException('A financial report total exceeds the supported integer precision.');
+        }
+        return $left + $right;
+    }
+
+    private function subtractMinorUnits(int $left, int $right): int
+    {
+        if (($right < 0 && $left > PHP_INT_MAX + $right)
+            || ($right > 0 && $left < -PHP_INT_MAX + $right)) {
+            throw new InvalidArgumentException('A financial report total exceeds the supported integer precision.');
+        }
+        return $left - $right;
     }
 
     private function decimalFromMinor(int $amount): string
