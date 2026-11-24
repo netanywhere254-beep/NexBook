@@ -255,6 +255,74 @@ class NexbookInvoiceServiceTest extends TestCase
         ]);
     }
 
+
+    public function test_invoice_draft_uses_tax_studio_and_snapshots_the_effective_rule(): void
+    {
+        [$organization, $receivable, $revenue, $taxPayable] = $this->accounts();
+        $jurisdiction = \\App\\Models\\NexbookTaxJurisdiction::create([
+            'country_code' => 'KE', 'subdivision_code' => '', 'name' => 'Test jurisdiction',
+            'currency' => 'KES', 'is_active' => true,
+        ]);
+        \\App\\Models\\NexbookOrganizationTaxProfile::create([
+            'organization_id' => $organization->id, 'jurisdiction_id' => $jurisdiction->id,
+            'taxpayer_type' => 'business',
+        ]);
+        $rule = \\App\\Models\\NexbookTaxRule::create([
+            'jurisdiction_id' => $jurisdiction->id, 'tax_code' => 'TEST16', 'name' => 'Test standard tax',
+            'rate_basis_points' => 1600, 'is_inclusive' => false, 'is_compound' => false,
+            'effective_from' => '2026-01-01', 'effective_to' => null, 'rule_version' => 3,
+            'legal_reference' => 'Synthetic test rule', 'source_url' => 'https://example.test/rule',
+            'status' => 'published',
+        ]);
+
+        $service = app(NexbookInvoiceService::class);
+        $draft = $service->createDraft($organization->id, [
+            'customer_name' => 'Tax Studio Customer', 'issue_date' => '2026-11-24',
+            'due_date' => '2026-12-01', 'currency' => 'KES',
+            'lines' => [[
+                'revenue_account_id' => $revenue->id, 'description' => 'Taxable service',
+                'quantity' => '1', 'unit_price' => '100.00', 'tax_code' => 'TEST16',
+            ]],
+        ]);
+
+        $line = $draft->lines->first();
+        $this->assertSame('100.00', $draft->subtotal);
+        $this->assertSame('16.00', $draft->tax_total);
+        $this->assertSame('116.00', $draft->total);
+        $this->assertSame('TEST16', $line->tax_code);
+        $this->assertSame($rule->id, $line->tax_rule_id);
+        $this->assertSame(3, $line->tax_rule_version);
+        $this->assertSame('16.00', $line->tax_amount);
+        $this->assertSame('tax_studio', $draft->metadata['tax_mode']);
+
+        $issued = $service->issue($organization->id, $draft->id, $receivable->id, $taxPayable->id);
+        $this->assertSame('issued', $issued->status);
+        $this->assertSame('116.00', $issued->journalEntry->lines->firstWhere('account_id', $receivable->id)->debit);
+    }
+
+    public function test_tax_studio_invoice_rejects_missing_rule_instead_of_falling_back_to_manual_zero(): void
+    {
+        [$organization, , $revenue] = $this->accounts();
+        $jurisdiction = \\App\\Models\\NexbookTaxJurisdiction::create([
+            'country_code' => 'KE', 'subdivision_code' => '', 'name' => 'Test jurisdiction',
+            'currency' => 'KES', 'is_active' => true,
+        ]);
+        \\App\\Models\\NexbookOrganizationTaxProfile::create([
+            'organization_id' => $organization->id, 'jurisdiction_id' => $jurisdiction->id,
+            'taxpayer_type' => 'business',
+        ]);
+
+        $this->expectException(ValidationException::class);
+        app(NexbookInvoiceService::class)->createDraft($organization->id, [
+            'customer_name' => 'No Rule Customer', 'issue_date' => '2026-11-24',
+            'due_date' => '2026-11-24',
+            'lines' => [[
+                'revenue_account_id' => $revenue->id, 'description' => 'Unmapped service',
+                'quantity' => '1', 'unit_price' => '100.00', 'tax_code' => 'UNKNOWN',
+            ]],
+        ]);
+    }
+
     private function accounts(): array
     {
         $organization = Organization::create([
