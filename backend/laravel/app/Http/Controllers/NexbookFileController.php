@@ -68,6 +68,54 @@ class NexbookFileController extends Controller
         ], 201);
     }
 
+    public function textContent(Request $request, int $file): JsonResponse
+    {
+        $record = $this->owned($request, $file);
+        abort_unless(in_array($record->extension, ['txt', 'md'], true), 415, 'Only plain text and Markdown files can be edited here.');
+        abort_unless(Storage::disk('local')->exists($record->storage_path), 404);
+        abort_if($record->size_bytes > 1_000_000, 413, 'This file is too large for the text editor.');
+
+        $content = Storage::disk('local')->get($record->storage_path);
+        abort_unless(is_string($content) && mb_check_encoding($content, 'UTF-8') && !str_contains($content, chr(0)), 415, 'This file is not valid UTF-8 text.');
+
+        return response()->json(['data' => [
+            'id' => $record->id,
+            'name' => $record->original_name,
+            'extension' => $record->extension,
+            'content' => $content,
+            'sha256' => $record->sha256,
+        ]]);
+    }
+
+    public function updateText(Request $request, int $file): JsonResponse
+    {
+        $record = $this->owned($request, $file);
+        abort_unless(in_array($record->extension, ['txt', 'md'], true), 415, 'Only plain text and Markdown files can be edited here.');
+        $data = $request->validate([
+            'content' => ['present', 'string', 'max:1000000'],
+            'expected_sha256' => ['required', 'string', 'size:64', 'regex:/^[a-f0-9]{64}$/i'],
+        ]);
+        abort_unless(hash_equals((string) $record->sha256, strtolower($data['expected_sha256'])), 409, 'This file changed since you opened it. Reload before saving.');
+        abort_unless(mb_check_encoding($data['content'], 'UTF-8') && !str_contains($data['content'], chr(0)), 422, 'Text content must be valid UTF-8 without null bytes.');
+
+        $saved = Storage::disk('local')->put($record->storage_path, $data['content']);
+        if (!$saved) {
+            return response()->json(['message' => 'The edited file could not be stored.'], 500);
+        }
+        $record->forceFill([
+            'size_bytes' => strlen($data['content']),
+            'sha256' => hash('sha256', $data['content']),
+            'mime_type' => $record->extension === 'md' ? 'text/markdown' : 'text/plain',
+        ])->save();
+
+        return response()->json(['data' => [
+            'id' => $record->id,
+            'size_bytes' => $record->size_bytes,
+            'sha256' => $record->sha256,
+            'updated_at' => $record->updated_at,
+        ]]);
+    }
+
     public function download(Request $request, int $file): Response
     {
         $record = $this->owned($request, $file);
