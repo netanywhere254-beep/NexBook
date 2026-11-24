@@ -35,7 +35,7 @@ class NexbookTaxCalculator
             $rule = NexbookTaxRule::query()
                 ->where('jurisdiction_id', $profile->jurisdiction_id)
                 ->where('tax_code', $taxCode)
-                ->where('status', 'published')
+                ->whereIn('status', ['published', 'retired'])
                 ->whereDate('effective_from', '<=', $date)
                 ->where(function ($query) use ($date): void {
                     $query->whereNull('effective_to')->orWhereDate('effective_to', '>=', $date);
