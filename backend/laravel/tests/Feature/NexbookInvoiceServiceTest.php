@@ -133,10 +133,40 @@ class NexbookInvoiceServiceTest extends TestCase
             'joined_at' => now(),
         ]);
 
+        $invoice = app(NexbookInvoiceService::class)->createDraft($organization->id, [
+            'customer_name' => 'Printable Customer',
+            'issue_date' => '2026-11-24',
+            'due_date' => '2026-12-01',
+            'lines' => [[
+                'revenue_account_id' => $revenue->id,
+                'description' => 'Printable service',
+                'quantity' => '1',
+                'unit_price' => '250.00',
+            ]],
+        ]);
+        $foreignInvoice = app(NexbookInvoiceService::class)->createDraft($foreign->id, [
+            'customer_name' => 'Foreign Printable Customer',
+            'issue_date' => '2026-11-24',
+            'due_date' => '2026-12-01',
+            'lines' => [[
+                'revenue_account_id' => $foreignRevenue->id,
+                'description' => 'Foreign service',
+                'quantity' => '1',
+                'unit_price' => '250.00',
+            ]],
+        ]);
+
         $this->actingAs($user)->withSession(['active_organization_id' => $organization->id])
             ->get('/nexbook/invoice-studio')
             ->assertOk()
             ->assertSee('Invoice Studio');
+
+        $this->get("/nexbook/invoices/{$invoice->id}/print")
+            ->assertOk()
+            ->assertSee('Printable Customer')
+            ->assertSee($invoice->invoice_number)
+            ->assertSee('Printable service');
+        $this->get("/nexbook/invoices/{$foreignInvoice->id}/print")->assertNotFound();
 
         $this->getJson('/nexbook/accounts/options')
             ->assertOk()
