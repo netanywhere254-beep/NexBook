@@ -7,6 +7,7 @@ use App\Models\NexispJournalEntry;
 use App\Models\NexispJournalLine;
 use App\Models\Organization;
 use App\Models\User;
+use App\Services\Nexisp\NexbookXlsxExportService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -141,6 +142,32 @@ class NexbookFinancialReportTest extends TestCase
             'normal_balance' => $normalBalance,
             'is_active' => true,
         ]);
+    }
+
+    public function test_xlsx_export_writes_text_as_text_and_amounts_as_numeric_cells(): void
+    {
+        $response = app(NexbookXlsxExportService::class)->download(
+            'sample.xlsx',
+            'Report',
+            ['Account name', 'Amount'],
+            [['=HYPERLINK("https://example.invalid","open")', ['value' => '12.50', 'type' => 'number']]]
+        );
+
+        $this->assertSame(
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            $response->headers->get('content-type')
+        );
+
+        $path = $response->getFile()->getPathname();
+        $archive = new \ZipArchive();
+        $this->assertSame(true, $archive->open($path));
+        $worksheet = $archive->getFromName('xl/worksheets/sheet1.xml');
+        $this->assertIsString($worksheet);
+        $this->assertStringContainsString('t="inlineStr"', $worksheet);
+        $this->assertStringContainsString('=HYPERLINK(', $worksheet);
+        $this->assertStringContainsString('<c r="B2" t="n"><v>12.50</v></c>', $worksheet);
+        $archive->close();
+        @unlink($path);
     }
 
     public function test_financial_report_rejects_invalid_date_ranges_and_currency(): void
