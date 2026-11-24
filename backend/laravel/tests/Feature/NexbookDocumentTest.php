@@ -86,6 +86,11 @@ class NexbookDocumentTest extends TestCase
             ->assertOk()
             ->assertHeader('content-type', 'application/rtf; charset=utf-8')
             ->assertSeeText('\\rtf1');
+
+        $this->get("/nexbook/documents/{$id}/export?format=docx")
+            ->assertOk()
+            ->assertHeader('content-type', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document')
+            ->assertDownload('quick-note.docx');
     }
 
     private function workspace(string $name = 'Primary Workspace'): array
