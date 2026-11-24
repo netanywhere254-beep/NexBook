@@ -110,8 +110,8 @@ class NexbookFinancialReportTest extends TestCase
             ->getJson('/nexbook/reports/trial-balance?from=2026-05-01&to=2026-05-31&currency=KES')
             ->assertOk()
             ->assertJsonPath('data.0.debits', '70.00')
-            ->assertJsonPath('data.1.debits', '30.00')
-            ->assertJsonPath('data.2.credits', '100.00');
+            ->assertJsonPath('data.1.credits', '100.00')
+            ->assertJsonPath('data.2.debits', '30.00');
 
         $this->getJson('/nexbook/reports/income-statement?from=2026-05-01&to=2026-05-31&currency=KES')
             ->assertOk()
