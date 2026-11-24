@@ -60,6 +60,7 @@ Route::middleware(['auth', 'verified', 'organization.active'])->prefix('nexbook'
     Route::get('/invoices', [NexbookInvoiceController::class, 'index'])->middleware('throttle:60,1');
     Route::post('/invoices', [NexbookInvoiceController::class, 'store'])->middleware('throttle:20,1');
     Route::get('/invoices/{invoice}', [NexbookInvoiceController::class, 'show'])->whereNumber('invoice')->middleware('throttle:60,1');
+    Route::get('/invoices/{invoice}/print', [NexbookInvoiceController::class, 'print'])->whereNumber('invoice')->middleware('throttle:30,1');
     Route::post('/invoices/{invoice}/issue', [NexbookInvoiceController::class, 'issue'])->whereNumber('invoice')->middleware('throttle:10,1');
 
     Route::get('/file-studio', [NexbookFileController::class, 'editor'])->middleware('throttle:60,1');
