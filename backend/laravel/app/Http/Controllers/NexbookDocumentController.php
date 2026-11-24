@@ -50,6 +50,7 @@ class NexbookDocumentController extends Controller
                 ...$data,
                 'organization_id' => $organization->id,
                 'created_by' => $request->user()->id,
+                'version' => 1,
                 'updated_by' => $request->user()->id,
             ]);
             $this->snapshot($document, (int) $request->user()->id);
