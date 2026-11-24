@@ -54,7 +54,11 @@ Route::prefix('auth')->group(function (): void {
 Route::middleware(['auth', 'verified', 'organization.active'])->prefix('nexbook')->group(function (): void {
     Route::get('/', fn () => view('nexbook.workspace'))->middleware('throttle:60,1');
     Route::get('/workspace', fn () => view('nexbook.workspace'))->middleware('throttle:60,1');
-    Route::get('/invoice-studio', [NexbookInvoiceController::class, 'editor'])->middleware('throttle:60,1');\n    Route::get('/receipt-studio', [NexbookPaymentController::class, 'editor'])->middleware('throttle:60,1');\n    Route::get('/payments', [NexbookPaymentController::class, 'index'])->middleware('throttle:40,1');\n    Route::post('/payments', [NexbookPaymentController::class, 'store'])->middleware('throttle:10,1');\n    Route::get('/payments/{payment}/print', [NexbookPaymentController::class, 'print'])->whereNumber('payment')->middleware('throttle:30,1');
+    Route::get('/invoice-studio', [NexbookInvoiceController::class, 'editor'])->middleware('throttle:60,1');
+    Route::get('/receipt-studio', [NexbookPaymentController::class, 'editor'])->middleware('throttle:60,1');
+    Route::get('/payments', [NexbookPaymentController::class, 'index'])->middleware('throttle:40,1');
+    Route::post('/payments', [NexbookPaymentController::class, 'store'])->middleware('throttle:10,1');
+    Route::get('/payments/{payment}/print', [NexbookPaymentController::class, 'print'])->whereNumber('payment')->middleware('throttle:30,1');
     Route::get('/accounts/options', [NexbookInvoiceController::class, 'accountOptions'])->middleware('throttle:30,1');
     Route::post('/accounts/initialize', [NexbookInvoiceController::class, 'initializeAccounts'])->middleware('throttle:5,1');
     Route::get('/invoices', [NexbookInvoiceController::class, 'index'])->middleware('throttle:60,1');
