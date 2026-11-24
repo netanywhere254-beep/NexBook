@@ -196,7 +196,12 @@ class NexbookPaymentServiceTest extends TestCase
             ->assertSee($receipt->receipt_number)
             ->assertSee('TEST-MPESA-REF');
 
-        [$foreign] = $this->accounts();
+        $foreign = Organization::create([
+            'name' => 'Foreign Receipt Organisation',
+            'slug' => 'foreign-receipt-organisation',
+            'type' => 'business',
+            'status' => 'active',
+        ]);
         $foreignUser = User::create([
             'name' => 'Foreign Receipt User', 'email' => 'foreign-receipt@example.test',
             'password' => 'password', 'status' => 'active',
