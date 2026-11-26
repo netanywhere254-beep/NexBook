@@ -24,7 +24,7 @@
 @if ($mode === 'register')
 <div class="field"><label for="password_confirmation">Confirm password</label><input id="password_confirmation" name="password_confirmation" type="password" autocomplete="new-password" required></div>
 @else
-<div style="text-align:right;font-size:11px"><a href="/auth/forgot-password" id="forgot" style="color:#2678df;text-decoration:none">Forgot password?</a></div>
+<details style="margin:12px 0;font-size:11px;color:#718097"><summary style="cursor:pointer;color:#2678df">Forgot password?</summary><form id="forgotForm" style="display:flex;gap:7px;margin-top:10px"><input id="forgotEmail" type="email" placeholder="Your account email" required style="min-width:0;flex:1;border:1px solid #dce5f0;border-radius:8px;padding:10px;font:inherit"><button class="submit" style="width:auto;margin:0;padding:9px 12px" type="submit">Send link</button></form><div id="forgotMessage" class="hint" aria-live="polite"></div></details>
 @endif
 <button class="submit" id="submit" type="submit">{{ $mode === 'register' ? 'Create account' : 'Sign in' }}</button>
 <div class="message" id="message" role="status" aria-live="polite"></div>
@@ -39,6 +39,7 @@ const mode=@json($mode),csrf=document.querySelector('meta[name="csrf-token"]').c
 const form=document.getElementById('authForm'),button=document.getElementById('submit'),message=document.getElementById('message');
 function show(text,error=false){message.textContent=text;message.classList.add('show');message.classList.toggle('error',error);}
 async function request(url,data){const response=await fetch(url,{method:'POST',credentials:'same-origin',headers:{'Accept':'application/json','Content-Type':'application/json','X-CSRF-TOKEN':csrf},body:JSON.stringify(data)});const body=await response.json().catch(()=>({}));if(!response.ok)throw new Error(body.message||Object.values(body.errors||{}).flat().join(' ')||'Request failed. Please try again.');return body;}
+const forgotForm=document.getElementById('forgotForm');if(forgotForm){forgotForm.addEventListener('submit',async event=>{event.preventDefault();const output=document.getElementById('forgotMessage');output.textContent='Sending…';try{const result=await request('/auth/forgot-password',{email:document.getElementById('forgotEmail').value.trim()});output.textContent=result.message||'If the account exists, a reset link will be sent.';}catch(error){output.textContent=error.message;}});}
 form.addEventListener('submit',async event=>{
 event.preventDefault();message.classList.remove('show','error');button.disabled=true;button.textContent=mode==='register'?'Creating account…':'Signing in…';
 const data={email:document.getElementById('email').value.trim(),password:document.getElementById('password').value};
