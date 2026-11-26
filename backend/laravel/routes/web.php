@@ -19,11 +19,7 @@ use App\Http\Controllers\PasswordRecoveryController;
 use App\Http\Controllers\SessionController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', fn () => response()->json([
-    'application' => 'NexBook',
-    'status' => 'ok',
-    'product' => 'standalone-accounting',
-]));
+Route::get('/', fn () => redirect()->route('login'));
 
 Route::get('/health', fn () => response()->json([
     'status' => 'ok',
