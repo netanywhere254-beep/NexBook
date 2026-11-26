@@ -73,6 +73,7 @@ Route::middleware(['auth', 'verified', 'organization.active'])->prefix('nexbook'
     Route::post('/files', [NexbookFileController::class, 'store'])->middleware('throttle:10,1');
     Route::get('/files/{file}/text', [NexbookFileController::class, 'textContent'])->whereNumber('file')->middleware('throttle:30,1');
     Route::get('/files/{file}/csv-preview', [NexbookFileController::class, 'previewCsv'])->whereNumber('file')->middleware('throttle:10,1');
+    Route::post('/files/{file}/csv-transaction-mapping', [NexbookFileController::class, 'mapCsvTransactions'])->whereNumber('file')->middleware('throttle:10,1');
     Route::patch('/files/{file}/text', [NexbookFileController::class, 'updateText'])->whereNumber('file')->middleware('throttle:20,1');
     Route::get('/files/{file}/download', [NexbookFileController::class, 'download'])->whereNumber('file')->middleware('throttle:20,1');
     Route::delete('/files/{file}', [NexbookFileController::class, 'destroy'])->whereNumber('file')->middleware('throttle:10,1');

@@ -139,6 +139,89 @@ class NexbookFileController extends Controller
         ]]);
     }
 
+    public function mapCsvTransactions(Request $request, int $file): JsonResponse
+    {
+        $record = $this->owned($request, $file);
+        abort_unless($record->extension === 'csv', 415, 'Transaction mapping is available only for CSV files.');
+        abort_if($record->size_bytes > 5_000_000, 413, 'CSV mapping is limited to 5 MB.');
+        abort_unless(Storage::disk('local')->exists($record->storage_path), 404);
+
+        $mapping = $request->validate([
+            'mapping' => ['required', 'array'],
+            'mapping.date' => ['required', 'string', 'max:100'],
+            'mapping.description' => ['required', 'string', 'max:100'],
+            'mapping.amount' => ['required', 'string', 'max:100'],
+            'mapping.reference' => ['nullable', 'string', 'max:100'],
+        ])['mapping'];
+
+        $stream = fopen(Storage::disk('local')->path($record->storage_path), 'rb');
+        abort_unless($stream !== false, 500, 'The CSV could not be opened.');
+        try {
+            $headers = fgetcsv($stream, 0, ',', '"', '');
+            abort_unless(is_array($headers) && count($headers) > 0 && count($headers) <= 100, 422, 'The CSV headings are invalid.');
+            $headers[0] = preg_replace('/^\\xEF\\xBB\\xBF/', '', (string) $headers[0]) ?? (string) $headers[0];
+            $headers = array_map(static fn ($value): string => trim((string) $value), $headers);
+            $normalised = array_map(static fn (string $value): string => mb_strtolower($value), $headers);
+            abort_if(in_array('', $headers, true) || count(array_unique($normalised)) !== count($normalised), 422, 'CSV headings must be non-empty and unique.');
+
+            $selected = array_filter($mapping, static fn ($value) => $value !== null && $value !== '');
+            abort_if(count(array_unique($selected)) !== count($selected), 422, 'Each mapped field must use a different CSV column.');
+            foreach (['date', 'description', 'amount'] as $required) {
+                abort_unless(in_array($mapping[$required], $headers, true), 422, 'Select an existing CSV column for each required field.');
+            }
+            abort_if(!empty($mapping['reference']) && !in_array($mapping['reference'], $headers, true), 422, 'The reference mapping must use an existing CSV column.');
+
+            $indexes = array_flip($headers);
+            $rows = [];
+            $issues = [];
+            $rowNumber = 1;
+            while (($values = fgetcsv($stream, 0, ',', '"', '')) !== false) {
+                if ($values === [null] || $values === []) continue;
+                $rowNumber++;
+                if ($rowNumber > 501) {
+                    return response()->json(['message' => 'CSV mapping is limited to 500 data rows. Split the file into smaller imports.'], 422);
+                }
+                if (count($values) !== count($headers)) {
+                    $issues[] = ['row' => $rowNumber, 'field' => 'row', 'message' => 'The number of values does not match the headings.'];
+                    continue;
+                }
+
+                $date = trim((string) $values[$indexes[$mapping['date']]]);
+                $description = trim((string) $values[$indexes[$mapping['description']]]);
+                $amountRaw = trim((string) $values[$indexes[$mapping['amount']]]);
+                $amount = str_replace([',', ' '], '', $amountRaw);
+                $dateValid = \DateTimeImmutable::createFromFormat('!Y-m-d', $date);
+                $dateErrors = \DateTimeImmutable::getLastErrors();
+                if (!$dateValid || ($dateErrors !== false && ($dateErrors['warning_count'] > 0 || $dateErrors['error_count'] > 0)) || $dateValid->format('Y-m-d') !== $date) {
+                    $issues[] = ['row' => $rowNumber, 'field' => 'date', 'message' => 'Use an unambiguous YYYY-MM-DD date.'];
+                }
+                if ($description === '') $issues[] = ['row' => $rowNumber, 'field' => 'description', 'message' => 'Description is required.'];
+                if ($amount === '' || !preg_match('/^-?\\d+(?:\\.\\d{1,2})?$/', $amount)) {
+                    $issues[] = ['row' => $rowNumber, 'field' => 'amount', 'message' => 'Amount must be a number with no more than two decimal places.'];
+                }
+                if (count($rows) < 25) {
+                    $rows[] = [
+                        'source_row' => $rowNumber,
+                        'date' => $date,
+                        'description' => $description,
+                        'amount' => $amountRaw,
+                        'reference' => !empty($mapping['reference']) ? trim((string) $values[$indexes[$mapping['reference']]]) : null,
+                    ];
+                }
+            }
+        } finally {
+            fclose($stream);
+        }
+
+        return response()->json(['data' => [
+            'valid' => count($issues) === 0 && $rowNumber > 1,
+            'total_rows' => max(0, $rowNumber - 1),
+            'preview_rows' => $rows,
+            'issues' => $issues,
+            'notice' => 'Mapped preview only. No transactions, journal entries, or balances have been created or changed.',
+        ]]);
+    }
+
     public function textContent(Request $request, int $file): JsonResponse
     {
         $record = $this->owned($request, $file);
