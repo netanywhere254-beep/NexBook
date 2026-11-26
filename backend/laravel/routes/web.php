@@ -30,6 +30,9 @@ Route::get('/health', fn () => response()->json([
     'application' => 'NexBook',
 ]));
 
+Route::get('/login', fn () => view('auth.portal', ['mode' => 'login']))->name('login');
+Route::get('/register', fn () => view('auth.portal', ['mode' => 'register']))->name('register');
+
 Route::prefix('auth')->group(function (): void {
     Route::post('/register', [SessionController::class, 'register'])->middleware('throttle:5,1');
     Route::post('/login', [SessionController::class, 'login'])->middleware('throttle:5,1');
