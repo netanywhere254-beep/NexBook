@@ -19,16 +19,15 @@ use App\Http\Controllers\PasswordRecoveryController;
 use App\Http\Controllers\SessionController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', fn () => response()->json([
-    'application' => 'NexBook',
-    'status' => 'ok',
-    'product' => 'standalone-accounting',
-]));
+Route::get('/', fn () => redirect()->route('login'));
 
 Route::get('/health', fn () => response()->json([
     'status' => 'ok',
     'application' => 'NexBook',
 ]));
+
+Route::get('/login', fn () => view('auth.portal', ['mode' => 'login']))->name('login');
+Route::get('/register', fn () => view('auth.portal', ['mode' => 'register']))->name('register');
 
 Route::prefix('auth')->group(function (): void {
     Route::post('/register', [SessionController::class, 'register'])->middleware('throttle:5,1');
