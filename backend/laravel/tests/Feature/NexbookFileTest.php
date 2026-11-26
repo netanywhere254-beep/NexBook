@@ -81,7 +81,7 @@ class NexbookFileTest extends TestCase
 
         $created = $this->actingAs($user)->withSession(['active_organization_id' => $organization->id])
             ->postJson('/nexbook/files', [
-                'file' => UploadedFile::fake()->createWithContent('transactions.csv', "Date,Description,Amount\\n2026-11-01,Office supplies,1250.00\\n2026-11-02,Internet,2400.00"),
+                'file' => UploadedFile::fake()->createWithContent('transactions.csv', "Date,Description,Amount\n2026-11-01,Office supplies,1250.00\n2026-11-02,Internet,2400.00"),
             ])->assertCreated();
 
         $id = $created->json('data.id');
@@ -95,7 +95,7 @@ class NexbookFileTest extends TestCase
 
         $malformed = $this->actingAs($user)->withSession(['active_organization_id' => $organization->id])
             ->postJson('/nexbook/files', [
-                'file' => UploadedFile::fake()->createWithContent('broken.csv', "Date,Description,Amount\\n2026-11-03,Only two values"),
+                'file' => UploadedFile::fake()->createWithContent('broken.csv', "Date,Description,Amount\n2026-11-03,Only two values"),
             ])->assertCreated();
 
         $badId = $malformed->json('data.id');
@@ -112,7 +112,7 @@ class NexbookFileTest extends TestCase
 
         $created = $this->actingAs($user)->withSession(['active_organization_id' => $organization->id])
             ->postJson('/nexbook/files', [
-                'file' => UploadedFile::fake()->createWithContent('duplicate.csv', "Name,name\\nAlice,Smith"),
+                'file' => UploadedFile::fake()->createWithContent('duplicate.csv', "Name,name\nAlice,Smith"),
             ])->assertCreated();
 
         $id = $created->json('data.id');
