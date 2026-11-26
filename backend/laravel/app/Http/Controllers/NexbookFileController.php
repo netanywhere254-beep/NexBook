@@ -69,6 +69,76 @@ class NexbookFileController extends Controller
         ], 201);
     }
 
+
+    public function previewCsv(Request $request, int $file): JsonResponse
+    {
+        $record = $this->owned($request, $file);
+        abort_unless($record->extension === 'csv', 415, 'CSV preview is available only for CSV files.');
+        abort_if($record->size_bytes > 5_000_000, 413, 'CSV import preview is limited to 5 MB.');
+        abort_unless(Storage::disk('local')->exists($record->storage_path), 404);
+
+        $path = Storage::disk('local')->path($record->storage_path);
+        $contents = file_get_contents($path);
+        abort_unless(is_string($contents), 500, 'The stored CSV could not be read.');
+        abort_unless(mb_check_encoding($contents, 'UTF-8') && !str_contains($contents, chr(0)), 415, 'CSV files must be valid UTF-8 text without null bytes.');
+        abort_unless(hash_equals((string) $record->sha256, hash('sha256', $contents)), 409, 'Stored file integrity check failed.');
+
+        $stream = fopen($path, 'rb');
+        abort_unless($stream !== false, 500, 'The CSV could not be opened.');
+        try {
+            $headers = fgetcsv($stream, 0, ',', '"', '');
+            abort_unless(is_array($headers) && count($headers) > 0 && count($headers) <= 100, 422, 'CSV must contain between 1 and 100 columns in its first row.');
+
+            $headers[0] = preg_replace('/^\\xEF\\xBB\\xBF/', '', (string) $headers[0]) ?? (string) $headers[0];
+            $headers = array_map(static fn ($value): string => trim((string) $value), $headers);
+            abort_if(in_array('', $headers, true), 422, 'Every CSV column must have a heading.');
+
+            $normalised = array_map(static fn (string $value): string => mb_strtolower($value), $headers);
+            abort_if(count(array_unique($normalised)) !== count($normalised), 422, 'CSV column headings must be unique.');
+
+            $rows = [];
+            $rowErrors = [];
+            $totalRows = 0;
+            while (($values = fgetcsv($stream, 0, ',', '"', '')) !== false) {
+                if ($values === [null] || $values === []) {
+                    continue;
+                }
+
+                $totalRows++;
+                if ($totalRows > 500) {
+                    return response()->json([
+                        'message' => 'CSV preview is limited to 500 data rows. Split the file into smaller imports.',
+                        'data' => ['valid' => false, 'headers' => $headers, 'rows' => $rows, 'row_errors' => $rowErrors, 'total_rows' => $totalRows - 1],
+                    ], 422);
+                }
+
+                if (count($values) !== count($headers)) {
+                    $rowErrors[] = [
+                        'row' => $totalRows + 1,
+                        'message' => 'This row contains ' . count($values) . ' values; expected ' . count($headers) . '.',
+                    ];
+                }
+
+                if (count($rows) < 25) {
+                    $normalisedValues = array_slice(array_pad($values, count($headers), null), 0, count($headers));
+                    $rows[] = array_combine($headers, array_map(static fn ($value) => $value === null ? '' : (string) $value, $normalisedValues));
+                }
+            }
+        } finally {
+            fclose($stream);
+        }
+
+        return response()->json(['data' => [
+            'valid' => count($rowErrors) === 0 && $totalRows > 0,
+            'headers' => $headers,
+            'rows' => $rows,
+            'row_errors' => $rowErrors,
+            'total_rows' => $totalRows,
+            'preview_rows' => count($rows),
+            'notice' => 'Preview only. No accounting records have been created or changed.',
+        ]]);
+    }
+
     public function textContent(Request $request, int $file): JsonResponse
     {
         $record = $this->owned($request, $file);
