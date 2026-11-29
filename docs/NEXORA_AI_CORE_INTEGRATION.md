@@ -8,7 +8,7 @@ A failure or maintenance window in Nexora AI Core must not prevent sign-in, invo
 
 ## Initial NexBook client
 
-App\\Services\\NexoraAiClient is the first integration adapter. It sends extracted text to:
+App\Services\NexoraAiClient is the first integration adapter. It sends extracted text to:
 
 - POST {NEXORA_AI_BASE_URL}/v1/ai/analyze
 - Bearer token from NEXORA_AI_TOKEN
