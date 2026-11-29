@@ -1,10 +1,10 @@
 <?php
 
-namespace Tests\\Feature;
+namespace Tests\Feature;
 
-use App\\Services\\NexoraAiClient;
-use Illuminate\\Support\\Facades\\Http;
-use Tests\\TestCase;
+use App\Services\NexoraAiClient;
+use Illuminate\Support\Facades\Http;
+use Tests\TestCase;
 
 class NexoraAiClientTest extends TestCase
 {
@@ -22,7 +22,7 @@ class NexoraAiClientTest extends TestCase
         try {
             app(NexoraAiClient::class)->analyzeDocument(10, 20, 'Invoice text', 'Extract invoice fields');
             $this->fail('Expected document sharing to be blocked.');
-        } catch (\\RuntimeException $exception) {
+        } catch (\RuntimeException $exception) {
             $this->assertStringContainsString('not enabled', $exception->getMessage());
         }
 
@@ -76,7 +76,7 @@ class NexoraAiClientTest extends TestCase
 
         Http::fake();
 
-        $this->expectException(\\RuntimeException::class);
+        $this->expectException(\RuntimeException::class);
         app(NexoraAiClient::class)->analyzeDocument(0, 20, 'Invoice text', 'Extract fields');
 
         Http::assertNothingSent();
