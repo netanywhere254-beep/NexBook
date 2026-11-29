@@ -76,8 +76,12 @@ class NexoraAiClientTest extends TestCase
 
         Http::fake();
 
-        $this->expectException(\RuntimeException::class);
-        app(NexoraAiClient::class)->analyzeDocument(0, 20, 'Invoice text', 'Extract fields');
+        try {
+            app(NexoraAiClient::class)->analyzeDocument(0, 20, 'Invoice text', 'Extract fields');
+            $this->fail('Expected invalid tenant context to be rejected.');
+        } catch (\RuntimeException $exception) {
+            $this->assertStringContainsString('tenant', $exception->getMessage());
+        }
 
         Http::assertNothingSent();
     }
