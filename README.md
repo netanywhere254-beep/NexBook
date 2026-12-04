@@ -27,6 +27,12 @@ NexBook is being separated from the Nexcorp monorepo so it can be developed, dep
 - File Studio with private uploads and downloads plus tenant-scoped TXT/Markdown editing with optimistic concurrency; risky Office/PDF conversions remain gated behind isolated processing and malware scanning.
 - Feature-level tests carried forward from the source project.
 
+## Document intelligence and guided import (planned delivery)
+
+NexBook's document-intelligence roadmap covers structured CSV/XLSX import, document extraction and OCR, source-backed field review, tenant-scoped matching, duplicate detection, guided accounting/tax advice, and controlled exports. The current File Studio stores supported source files privately; storage alone does not mean a file has been parsed or converted. Financial records created from imports must remain drafts until an authorised user reviews and approves them.
+
+See [Document Intelligence, Import/Export and Guidance](docs/DOCUMENT_INTELLIGENCE.md) for the workflow, security requirements, matching policy, supported formats and staged acceptance criteria.
+
 ## Local setup
 
 Requirements: PHP 8.3+, Composer, the PHP ZIP extension (for `.xlsx` exports), and MySQL 8+ (SQLite can be used for local tests if configured).
